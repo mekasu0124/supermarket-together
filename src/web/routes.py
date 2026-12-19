@@ -123,6 +123,7 @@ def _draft_from_form(form, i):
         "case_price": form.get(f"case_price_{i}") or "",
         "qty_per_case": form.get(f"qty_per_case_{i}") or "",
         "storage": form.get(f"storage_{i}") or "d",
+        "shelf_type": form.get(f"shelf_type_{i}") or "full",
     }
 
 
@@ -184,6 +185,7 @@ def inventory_save():
                     "sell_price": float(request.form[f"sell_{p.sku}"]),
                     "max_full_shelf": int(request.form[f"cap_{p.sku}"] or 0) or None,
                     "max_half_shelf": int(request.form[f"half_{p.sku}"] or 0) or None,
+                    "shelf_type": request.form.get(f"type_{p.sku}") or p.shelf_type,
                 }
             )
             for p in products
@@ -229,6 +231,7 @@ def inventory_add():
                 name=name,
                 category="basic",
                 storage=form.get(f"storage_{i}") or "d",
+                shelf_type=form.get(f"shelf_type_{i}") or "full",
                 base_price=base_price,
                 case_price=case_price,
                 qty_per_case=qty_per_case,

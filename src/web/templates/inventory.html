@@ -25,6 +25,7 @@
       <th>Item</th>
       <th>Cat</th>
       <th>Type</th>
+      <th>Shelf</th>
       <th class="num">On shelf</th>
       <th class="num">Storage</th>
       <th class="num">Overflow</th>
@@ -45,6 +46,12 @@
       <td>{{ p.name }}</td>
       <td class="dim">{{ p.category }}</td>
       <td class="dim">{{ {'d': 'dry', 'r': 'fridge', 'f': 'frozen'}.get(p.storage, p.storage) }}</td>
+      <td>
+        <select name="type_{{ p.sku }}" class="mini">
+          <option value="full" {{ 'selected' if p.shelf_type == 'full' }}>full</option>
+          <option value="half" {{ 'selected' if p.shelf_type == 'half' }}>half</option>
+        </select>
+      </td>
       <td><input type="number" min="0" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}"></td>
       <td><input type="number" min="0" name="storage_{{ p.sku }}" value="{{ p.in_storage }}"></td>
       <td><input type="number" min="0" name="overflow_{{ p.sku }}" value="{{ p.overflow }}"></td>
@@ -76,6 +83,7 @@
       <th class="num">Price/Case</th>
       <th class="num">Qty/Case</th>
       <th>Category</th>
+      <th>Shelf</th>
     </tr>
   </thead>
   <tbody>
@@ -91,6 +99,12 @@
           <option value="d" {{ 'selected' if d.storage != 'r' and d.storage != 'f' }}>Dry</option>
           <option value="r" {{ 'selected' if d.storage == 'r' }}>Refrigerated</option>
           <option value="f" {{ 'selected' if d.storage == 'f' }}>Frozen</option>
+        </select>
+      </td>
+      <td>
+        <select name="shelf_type_{{ i }}">
+          <option value="full" {{ 'selected' if d.shelf_type != 'half' }}>Full</option>
+          <option value="half" {{ 'selected' if d.shelf_type == 'half' }}>Half</option>
         </select>
       </td>
     </tr>

@@ -5,6 +5,13 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.18] - 2026-12-19
+
+### Added
+- **Shelf** column on the inventory table: a full / half select per item
+  (product field `shelf_type`, default `full`, persisted in the DB + exported to
+  `inventory.json`). Also available on the add-item rows.
+
 ## [0.0.17] - 2026-12-19
 
 ### Changed

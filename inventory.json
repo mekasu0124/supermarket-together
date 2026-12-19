@@ -3,6 +3,7 @@
         "pasta_penne": {
             "name": "Pasta Penne",
             "storage": "d",
+            "shelf_type": "full",
             "base_price": 1.35,
             "case_price": 40.5,
             "qty_per_case": 30,
@@ -16,6 +17,7 @@
         "water_bottle": {
             "name": "Water Bottle",
             "storage": "d",
+            "shelf_type": "full",
             "base_price": 0.89,
             "case_price": 26.7,
             "qty_per_case": 30,
@@ -29,6 +31,7 @@
         "honey_cereals": {
             "name": "Honey Cereals",
             "storage": "d",
+            "shelf_type": "full",
             "base_price": 2.5,
             "case_price": 50.0,
             "qty_per_case": 20,
@@ -42,6 +45,7 @@
         "rice": {
             "name": "Rice",
             "storage": "d",
+            "shelf_type": "full",
             "base_price": 1.45,
             "case_price": 43.5,
             "qty_per_case": 30,
@@ -55,6 +59,7 @@
         "salt": {
             "name": "Salt",
             "storage": "d",
+            "shelf_type": "full",
             "base_price": 0.45,
             "case_price": 22.5,
             "qty_per_case": 50,
@@ -68,6 +73,7 @@
         "sugar": {
             "name": "Sugar",
             "storage": "d",
+            "shelf_type": "full",
             "base_price": 1.49,
             "case_price": 59.6,
             "qty_per_case": 40,
@@ -81,6 +87,7 @@
         "milk_brick": {
             "name": "Milk Brick",
             "storage": "d",
+            "shelf_type": "full",
             "base_price": 0.91,
             "case_price": 27.3,
             "qty_per_case": 30,
@@ -96,6 +103,7 @@
         "emmental_cheese": {
             "name": "Emmental Cheese",
             "storage": "r",
+            "shelf_type": "full",
             "base_price": 1.83,
             "case_price": 146.4,
             "qty_per_case": 80,
@@ -109,6 +117,7 @@
         "gruyere_cheese": {
             "name": "Gruyere Cheese",
             "storage": "r",
+            "shelf_type": "full",
             "base_price": 2.25,
             "case_price": 180.0,
             "qty_per_case": 80,
@@ -122,6 +131,7 @@
         "skimmed_cheese": {
             "name": "Skimmed Cheese",
             "storage": "r",
+            "shelf_type": "full",
             "base_price": 2.35,
             "case_price": 188.0,
             "qty_per_case": 80,
@@ -135,6 +145,7 @@
         "fruit_yoghurt": {
             "name": "Fruit Yogurt",
             "storage": "r",
+            "shelf_type": "full",
             "base_price": 2.6,
             "case_price": 65.0,
             "qty_per_case": 25,
@@ -148,6 +159,7 @@
         "vanilla_yoghurt": {
             "name": "Vanilla Yogurt",
             "storage": "r",
+            "shelf_type": "full",
             "base_price": 3.95,
             "case_price": 98.75,
             "qty_per_case": 25,

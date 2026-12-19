@@ -19,6 +19,7 @@ class ProductRow(Base):
     name = Column(String, nullable=False)
     category = Column(String, nullable=False)
     storage = Column(String, default="d")
+    shelf_type = Column(String, default="full")
     base_price = Column(Float, nullable=False)
     case_price = Column(Float, nullable=False)
     qty_per_case = Column(Integer, nullable=False)
@@ -145,6 +146,11 @@ def _migrate(engine) -> None:
                 conn.exec_driver_sql(
                     f"ALTER TABLE day_counts ADD COLUMN {name} FLOAT DEFAULT 0.0"
                 )
+        qcols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(products)")}
+        if "shelf_type" not in qcols:
+            conn.exec_driver_sql(
+                "ALTER TABLE products ADD COLUMN shelf_type VARCHAR DEFAULT 'full'"
+            )
         pcols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(price_changes)")}
         if pcols and "done" not in pcols:
             conn.exec_driver_sql(
@@ -169,6 +175,7 @@ def to_model(row: ProductRow) -> Product:
         name=row.name,
         category=row.category,
         storage=row.storage,
+        shelf_type=row.shelf_type or "full",
         base_price=row.base_price,
         case_price=row.case_price,
         qty_per_case=row.qty_per_case,
@@ -197,6 +204,7 @@ def seed_from_json() -> int:
                         name=v["name"],
                         category=category,
                         storage=v.get("storage", "d"),
+                        shelf_type=v.get("shelf_type", "full"),
                         base_price=v["base_price"],
                         case_price=v["case_price"],
                         qty_per_case=v["qty_per_case"],
@@ -220,6 +228,7 @@ def export_json() -> None:
         data.setdefault(p.category, {})[p.sku] = {
             "name": p.name,
             "storage": p.storage,
+            "shelf_type": p.shelf_type,
             "base_price": p.base_price,
             "case_price": p.case_price,
             "qty_per_case": p.qty_per_case,
@@ -270,6 +279,7 @@ def add_products(products: list[Product]) -> None:
                     name=p.name,
                     category=p.category,
                     storage=p.storage,
+                    shelf_type=p.shelf_type,
                     base_price=p.base_price,
                     case_price=p.case_price,
                     qty_per_case=p.qty_per_case,

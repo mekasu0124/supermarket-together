@@ -7,7 +7,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.17, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.18, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
@@ -20,7 +20,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.17** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.18** in `pyproject.toml` + `CHANGELOG.md`.
 - Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
@@ -108,7 +108,7 @@ Current products (source of truth = `main.db`; `inventory.json` mirrors it) — 
 - "Adaptation" from foot traffic = sold derived from count snapshots vs customers per day. No receipts exist in game.
 
 ## Inventory page (merged Stock + Prices, 2026-12-18)
-`/inventory` — one editable table, one Save: on_shelf, in_storage, overflow, **max_full_shelf (`cap_*`)**, **max_half_shelf (`half_*`)**, sell_price; read-only columns **Cat** (category), **Type** (dry/fridge/frozen from `storage`), base, ceiling, profit, margin, status. Free + Order columns removed v0.0.17. Buttons: Save, Auto-price all (`/inventory/auto`).
+`/inventory` — one editable table, one Save: on_shelf, in_storage, overflow, **max_full_shelf (`cap_*`)**, **max_half_shelf (`half_*`)**, sell_price; columns **Cat** (category), **Type** (dry/fridge/frozen from `storage`), **Shelf** (full/half select → `products.shelf_type`), base, ceiling, profit, margin, status. Free + Order columns removed v0.0.17. Buttons: Save, Auto-price all (`/inventory/auto`).
 Below it an **Add items** form (`/inventory/add`) — **multiple rows at once** (default 3). Fields per row (v0.0.10): `name_i`, `base_price_i` (Price/Unit), `case_price_i` (blank → unit × qty), `qty_per_case_i`, `storage_i` (Dry/Refrigerated/Frozen select). Capacity and counts are NOT asked (unknown until the next EOD): `max_full_shelf`/`max_half_shelf` stay `None`, counts 0.
 "+ 3 more rows" is a submit button (`POST /inventory/more-rows`) that preserves typed values — drafts are rebuilt from the form via `_draft_from_form`/`_draft_indices` and re-rendered (max 15 rows). The truck-order popup was removed in v0.0.10. There are no SKUs in the game: `sku` is derived from the name (`routes.slug_for`: lowercase, spaces→underscores) and only used internally. `sell_price = price_for(base)`, ceiling = 2×base−0.01, category `basic`, storage `d`.
 POST renders `/inventory` with the **"Right now — truck order" popup open** (`new_items=new_products`): per new item inputs `cases_`, `floor_`, `storage_`, `overflow_`; submit posts to `POST /inventory/truck`, which sets counts and `max_full_shelf = floor` (a filled floor is the shelf capacity), `max_half_shelf = cap // 2`. Blank-name rows are skipped; duplicate names flash and are skipped. `store.add_products()` inserts all and re-exports `inventory.json` once.
@@ -125,7 +125,7 @@ cd .../supermarket-together
 A server was left running detached: log `/tmp/supermarket_together.log`. May or may not still be alive in a new session — check `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/` before restarting.
 
 ## Known gaps / next steps
-- **Future: shelf type per item** (user, 2026-12-18) — as new items unlock that go on **half product shelves**, we'll need to track whether an item sits on a full or half product shelf. Likely a `shelf_type: full|half` field on Product (or derive from `max_half_shelf` once used). Not built; only `max_full_shelf` is used today.
+- **Shelf type per item — built v0.0.18**: `Product.shelf_type: Literal['full','half']` (default `full`), DB column via migration, shown/editable as a select on `/inventory` (input name `type_{sku}`) and on the add-item rows (`shelf_type_{i}`). NOTE: nothing in the truck-order math reads it yet — capacity math still uses `max_full_shelf`; wire it in when half-shelf items exist.
 - Day 1 opening snapshot now exists (saved in the 2026-12-18 reset), so Dashboard "Sold" works for day 1.
 - Water Bottle 1-vs-2 cases: **closed** — user said their own math was wrong; day 2 starts from accurate counts. No action.
 - **`keep_cases` streak rule (deferred 2026-12-18)**: user proposed raising the per-item cases-to-keep when an item is on the not-found list several days in a row (bump `keep_cases` +1, reset streak on a clean day, drop back via the no-overflow rule). User then said: stop the math back-and-forth, **go with what we have for now** and adjust along the way. Not built — do not build unless asked.

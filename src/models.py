@@ -8,6 +8,7 @@ class Product(BaseModel):
     name: str
     category: str
     storage: Literal["d", "r", "f"] = "d"
+    shelf_type: Literal["full", "half"] = "full"
     base_price: float
     case_price: float
     qty_per_case: int
