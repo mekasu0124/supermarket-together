@@ -82,60 +82,47 @@ def truck_order(products: list[Product]) -> list[dict]:
     return lines
 
 
-def price_change(
+def target_for(
     p: Product, not_found: int = 0, too_expensive: int = 0
-) -> dict | None:
+) -> float:
+    target = price_for(p.base_price)
     if not_found and too_expensive:
-        return None
+        return target
     if too_expensive:
-        new = max(0.01, round(p.sell_price - ADJUST, 2))
-        reason = f"{too_expensive} too expensive"
-    elif not_found:
-        new = min(ceiling_for(p.base_price), round(p.sell_price + ADJUST, 2))
-        reason = f"{not_found} not found"
-    else:
-        return None
-    if new == p.sell_price:
-        return None
-    return {
-        "sku": p.sku,
-        "name": p.name,
-        "old_price": p.sell_price,
-        "new_price": new,
-        "reason": reason,
-    }
+        return max(0.01, round(target - ADJUST, 2))
+    if not_found:
+        return round(min(ceiling_for(p.base_price), target + ADJUST), 2)
+    return target
 
 
 def price_changes(
-    products: list[Product], complaints: dict[str, tuple[int, int]]
+    products: list[Product],
+    complaints: dict[str, tuple[int, int]],
+    old_bases: dict[str, float] | None = None,
 ) -> list[dict]:
+    old_bases = old_bases or {}
     out = []
     for p in products:
         not_found, too_expensive = complaints.get(p.sku, (0, 0))
-        change = price_change(p, not_found, too_expensive)
-        if change:
-            out.append(change)
-    return out
-
-
-def base_price_changes(
-    products: list[Product], bases: dict[str, float]
-) -> list[dict]:
-    out = []
-    for p in products:
-        new_base = bases.get(p.sku, p.base_price)
-        if abs(new_base - p.base_price) < 1e-9:
+        new = target_for(p, not_found, too_expensive)
+        if abs(new - p.sell_price) < 1e-9:
             continue
-        target = price_for(new_base)
-        if abs(target - p.sell_price) < 1e-9:
-            continue
+        old_base = old_bases.get(p.sku)
+        if too_expensive and not not_found:
+            reason = f"{too_expensive} too expensive"
+        elif not_found and not too_expensive:
+            reason = f"{not_found} not found"
+        elif old_base is not None and abs(old_base - p.base_price) > 1e-9:
+            reason = f"base {old_base:.2f} → {p.base_price:.2f}"
+        else:
+            reason = "suggested price"
         out.append(
             {
                 "sku": p.sku,
                 "name": p.name,
                 "old_price": p.sell_price,
-                "new_price": target,
-                "reason": f"base {p.base_price:.2f} → {new_base:.2f}",
+                "new_price": new,
+                "reason": reason,
             }
         )
     return out

@@ -8,7 +8,7 @@ Built by AI, prompted by mekasu0124.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — **v0.0.23**, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — **v0.0.24**, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — export/mirror of the product table (rewritten on every `save_products`/`add_products`)
 - `fixtures.json` — 13 fixture prices the user supplied (superseded in detail by the Furniture tab)
@@ -22,7 +22,7 @@ Built by AI, prompted by mekasu0124.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Per-repo git identity: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.23** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.24** in `pyproject.toml` + `CHANGELOG.md`.
 - Every change set: bump `pyproject.toml`, add a `CHANGELOG.md` entry, update this file if behavior/state changed, commit to `dev`, ff-merge to `main`, push both.
 
 ## Data files (outside workspace)
@@ -43,7 +43,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
   Functions: `seed_from_json()`, `seed_furniture()`, `export_json()`, `list_products()`, `add_products()`, `save_products()`, `list_days()`, `add_day()`, `save_counts()`, `list_counts()`, `save_openings()`, `list_openings()`, `save_order()`, `list_orders()`, `save_complaints()`, `list_not_found()`, `list_too_expensive()`, `day_sales()`, `save_price_changes()`, `add_price_changes()`, `list_price_changes(pending_first=)`, `mark_price_changes_done()`, `save_inflation_report()`, `list_inflation_reports()`, `list_furniture()`, `save_furniture()`.
   `_migrate()` adds missing columns (`days.*` report/weekday ints+floats, `day_counts.open_*` + price snapshot, `products.shelf_type`, `price_changes.done`).
   `PRODUCT_ORDER` fixes display order (basic 6 → dairy 5 → milk brick → sodas in user order); unknown skus alphabetically after.
-- `src/logic.py` — `is_inflation_day`, `ceiling_for`, `markup_for`, `price_for`, `stock_value`, `expected_revenue`, `year_for`, `settle`, `cases_needed`, `truck_order`, `price_change`, `price_changes`, `base_price_changes`, `price_status`. Constants `CHEAP=1.00`, `EXPENSIVE=2.50`, `ADJUST=0.50`, `WEEKDAYS`, `INFLATION_WEEKDAY=3`.
+- `src/logic.py` — `is_inflation_day`, `ceiling_for`, `markup_for`, `price_for`, `stock_value`, `expected_revenue`, `year_for`, `settle`, `cases_needed`, `truck_order`, `target_for`, `price_changes`, `price_status`. Constants `CHEAP=1.00`, `EXPENSIVE=2.50`, `ADJUST=0.50`, `WEEKDAYS`, `INFLATION_WEEKDAY=3`.
 - `src/main.py` — `app = create_app()`; `main()` runs debug + reloader on 127.0.0.1:5000
 - `src/web/__init__.py` — factory; SECRET_KEY hardcoded (needed or flash() raises); calls `store.seed_from_json()` + `store.seed_furniture()`
 - `src/web/routes.py` — blueprint (see Routes below)
@@ -75,11 +75,12 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 - Half shelves: `max_full_shelf` is still what the truck-order math uses; `Product.shelf_type` (full/half) exists and is editable but **nothing reads it yet**.
 - The user has a **cashier** now (2026-12-19).
 
-## Pricing rule (current, v0.0.23)
+## Pricing rule (current, v0.0.24)
 - Cheap (≤$1.00 base) → 100% markup; expensive (≥$2.50) → 45%; linear in between.
 - `price_for(base) = round(min(base×(1+markup), 2×base−0.01), 2)` — **no $0.50 grid** (removed 2026-12-19 in v0.0.23 when the user hired a cashier). Exact cents.
 - Status: **OK** or **TOO HIGH** (≥2× base). `OFF MARK` removed with the grid; `logic.on_mark`, `grid_ceiling`, `STEP` deleted; `ceiling_for(base)` added.
-- Complaint-driven adjustments (`price_change`): too-expensive → −$0.50 (min $0.01); not-found → +$0.50 capped at the ceiling; both → no change. `logic.ADJUST = 0.50`.
+- `target_for(p, not_found, too_expensive)` = `price_for(base)`, adjusted by complaints: too-expensive → −$0.50 (min $0.01); not-found → +$0.50 capped at the ceiling; both → plain suggestion. `logic.ADJUST = 0.50`.
+- `price_changes(products, complaints, old_bases)` emits a row for **every** item whose `sell_price` ≠ `target_for(...)` — the EOD re-evaluates all 19 items, not just the ones whose base moved. Reason priority: complaint → `base X → Y` → `suggested price`.
 - Base prices are immutable in the UI: edited only in EOD step 5 or the Reports screen.
 - Suggested sells with the current bases: Pasta 2.73 · Water 1.97 · Honey Cereals 4.03 · Rice 2.86 · Salt 0.99 · Sugar 2.91 · Emmental 3.10 · Gruyere 3.47 · Skimmed 3.54 · Fruit Yogurt 3.77 · Vanilla Yogurt 5.73 · Milk Brick 1.81 · Cola Pack 3.07 · Soda Pack 3.35 · Decaf Soda Pack 5.80 · Soda Bottle 2.73 · Cola Bottle 3.07 · Sugar Free Soda Bottle 3.47 · Premium Soda 4.35.
 
@@ -91,7 +92,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 3. `POST /eod/order` → `eod_order.html` — auto truck order: suggested cases (editable) + cost. → `POST /eod/after`
 4. `POST /eod/after` → `eod_after.html` — **inventory after truck order**: `after_shelf_/after_storage_/after_overflow_` prefilled from `logic.settle(counted, cases)`, editable. → `POST /eod/report`
 5. `POST /eod/report` → `eod_report.html` — **price check** section (base inputs, ceiling, sell now, suggested, status, Thursday banner) + the report fields (customers, times_robbed, filthiness + income, robber_loss, bought_cost, rent, electricity, wages, other_costs). → `POST /eod/confirm`
-6. `POST /eod/confirm` — saves `day_counts` (+ base/sell snapshot), `not_found`/`too_expensive`, `orders`, the day row, `products` ← after counts with the checked bases, `openings` for day N+1, and `price_changes` (`base_price_changes` + `price_changes`).
+6. `POST /eod/confirm` — saves `day_counts` (+ base/sell snapshot), `not_found`/`too_expensive`, `orders`, the day row, `products` ← after counts with the checked bases, `openings` for day N+1, and `save_price_changes(N, price_changes(after, complaints, old_bases))` — rows for day N are deleted and rewritten, so a previously `done` row returns as **not completed** while the price is still wrong.
 
 `_wizard_state(form, products)` → next_number / weekday / counted / complaints / order, plus `after` only when `after_shelf_*` keys exist.
 
@@ -129,7 +130,7 @@ Product table (one Save): **Cat** (`cat_{sku}` free text), **Type** (`storage_{s
 
 Day 1's `other_costs` 2100 = fixtures (checkout 1000 + 2 product shelves 500 + 2 storage shelves 600).
 **Next day = day 4 = Thursday** (inflation day). A **Thursday inflation report exists for day 4** (6 basic items: pasta 1.35→1.50, water 0.89→0.99, honey 2.50→2.78, rice 1.45→1.61, salt 0.45→0.50, sugar 1.49→1.65) and the bases in `products` were updated by it. Only Honey Cereals crossed a price grid step under the old grid (3.50→4.00); that change is marked done.
-No complaints recorded for days 1–3 (all zeros). No pending price changes right now.
+No complaints recorded for days 1–3 (all zeros). **Every one of the 19 sell prices is off-suggestion** (the $0.50 grid is gone), so closing day 4 will write 19 pending price-change rows and flip the existing done honey row (3.50→4.00) back to not completed (it becomes 3.50→4.03).
 
 **Products (19, source of truth = `main.db`, mirrored in `inventory.json`):**
 
@@ -172,7 +173,7 @@ Categories: **basic** = 6 (pasta, water, honey, rice, salt, sugar); **dairy** = 
 - `paths.AppConfig` Qt fields (`theme`, `window_width`, `window_height`) are vestigial.
 
 ## Dead code already removed
-`logic.restock_from_storage`, `logic.sold_between`, `logic.order_cases`, `logic.on_mark`, `logic.grid_ceiling`, `logic.STEP`, `store.add_product`, `store.save_product`, `store.delete_day`, `store.list_day_prices`, `store.list_complaints`, `routes._fmt`, `routes.f1_cost`, `yearly.prev_counts`, `stock.html`, `prices.html`, `eod_prices.html`.
+`logic.restock_from_storage`, `logic.price_change`, `logic.base_price_changes`, `logic.sold_between`, `logic.order_cases`, `logic.on_mark`, `logic.grid_ceiling`, `logic.STEP`, `store.add_product`, `store.save_product`, `store.delete_day`, `store.list_day_prices`, `store.list_complaints`, `routes._fmt`, `routes.f1_cost`, `yearly.prev_counts`, `stock.html`, `prices.html`, `eod_prices.html`.
 
 ## Verify commands
 ```bash
@@ -196,6 +197,7 @@ A server was left running detached; its log is `/tmp/supermarket_together.log`. 
 10. Intake of dairy + soda items (19 products), category/shelf-type fields, inventory sub-tabs, furniture ledger.
 11. Thursday inflation reports screen + price-change notifications; $0.50 pricing grid removed.
 12. Days 2 and 3 closed by the user; day 4 (Thu) inflation report entered.
+13. v0.0.24 — EOD re-evaluates every item against the suggestion, so all 19 land on the price-change list with done reset.
 
 ## User preferences
 - No comments in code. No god files. Separate UI / logic / data.

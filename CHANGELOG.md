@@ -5,6 +5,23 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.24] - 2026-12-19
+
+### Changed
+- **Closing a day re-evaluates every item**, not just the ones whose base moved.
+  `logic.price_changes(products, complaints, old_bases)` now compares each
+  `sell_price` against `logic.target_for(p, not_found, too_expensive)` — the
+  regular (non-surge) suggestion — so anything priced off the current formula
+  lands on the price-change list when the EOD is confirmed.
+- Complaint adjustments are applied **to the suggestion**, not to the stale
+  sell price (`too expensive` → suggestion − $0.50, `not found` → suggestion
+  + $0.50 capped at the ceiling, both → plain suggestion).
+- Price-change rows for the closing day are rewritten from scratch, so a
+  previously `done` row comes back as **not completed** whenever the price is
+  still wrong.
+- `logic.base_price_changes()` removed — subsumed by the above (base moves show
+  up with reason `base X → Y`).
+
 ## [0.0.23] - 2026-12-19
 
 ### Changed

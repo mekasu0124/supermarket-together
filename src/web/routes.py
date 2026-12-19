@@ -6,7 +6,6 @@ from .. import store
 from ..logic import (
     INFLATION_WEEKDAY,
     WEEKDAYS,
-    base_price_changes,
     expected_revenue,
     is_inflation_day,
     price_changes,
@@ -693,7 +692,7 @@ def eod_confirm():
     store.add_day(day)
 
     old = state["after"]
-    base_changes = base_price_changes(old, bases)
+    old_bases = {p.sku: p.base_price for p in old}
     after = [
         p.model_copy(update={"base_price": bases.get(p.sku, p.base_price)})
         for p in old
@@ -701,7 +700,7 @@ def eod_confirm():
     store.save_products(after)
     store.save_openings(next_number + 1, after)
     store.save_price_changes(
-        next_number, base_changes + price_changes(after, complaints)
+        next_number, price_changes(after, complaints, old_bases)
     )
 
     flash(f"Day {next_number} closed — start day report ready", "ok")
