@@ -706,3 +706,142 @@ def eod_confirm():
 
     flash(f"Day {next_number} closed — start day report ready", "ok")
     return redirect(url_for("main.dashboard"))
+
+
+REPORT_DEFAULT_ENTRIES = 6
+
+
+def _report_row(form, i):
+    return {
+        "sku": form.get(f"rsku_{i}") or "",
+        "new": form.get(f"rnew_{i}") or "",
+    }
+
+
+def _report_row_indices(form):
+    return sorted(
+        int(k.split("_")[-1])
+        for k in form
+        if k.startswith("rsku_") and k.split("_")[-1].isdigit()
+    )
+
+
+def _default_report_rows(products):
+    return [{"sku": p.sku, "new": ""} for p in products[:REPORT_DEFAULT_ENTRIES]]
+
+
+def _render_report_form(rows, tab=None, focus_index=None, products=None):
+    products = products or store.list_products()
+    categories = []
+    for p in products:
+        if p.category not in categories:
+            categories.append(p.category)
+    tab = tab if tab in categories else categories[0]
+    base = {p.sku: p.base_price for p in products}
+    cat_of = {p.sku: p.category for p in products}
+    visible, hidden = [], []
+    for i, r in enumerate(rows):
+        row_cat = cat_of.get(r["sku"])
+        row = {**r, "index": i, "base": base.get(r["sku"])}
+        if row_cat == tab or (not r["sku"] and i == len(rows) - 1):
+            visible.append(row)
+        else:
+            hidden.append(row)
+    return render_template(
+        "report_new.html",
+        rows=rows,
+        visible=visible,
+        hidden=hidden,
+        tabs=categories,
+        tab=tab,
+        focus_index=focus_index,
+        products=products,
+    )
+
+
+@bp.get("/reports")
+def reports():
+    prods = {p.sku: p for p in store.list_products()}
+    reps = store.list_inflation_reports()
+    for rep in reps:
+        for it in rep["items"]:
+            p = prods.get(it["sku"])
+            it["name"] = p.name if p else it["sku"]
+            it["new_sell"] = price_for(it["new_base"])
+    return render_template(
+        "reports.html", reports=reps, weekdays=WEEKDAYS
+    )
+
+
+@bp.get("/reports/new")
+def report_new():
+    products = store.list_products()
+    return _render_report_form(_default_report_rows(products), products=products)
+
+
+@bp.post("/reports/new")
+def report_new_step():
+    products = store.list_products()
+    form = request.form
+    rows = [_report_row(form, i) for i in _report_row_indices(form)]
+    tab = form.get("tab")
+    action = form.get("action") or ""
+    focus = None
+    if action.startswith("tab:"):
+        tab = action[4:]
+    elif action == "add":
+        new = {"sku": "", "new": ""}
+        rows.append(new)
+        focus = len(rows) - 1
+        if len(rows) == 1:
+            rows = _default_report_rows(products) + rows
+    return _render_report_form(rows, tab=tab, focus_index=focus, products=products)
+
+
+@bp.post("/reports/save")
+def report_save():
+    products = {p.sku: p for p in store.list_products()}
+    form = request.form
+    items, updated, changes = [], [], []
+    for i in _report_row_indices(form):
+        sku = form.get(f"rsku_{i}") or ""
+        raw = (form.get(f"rnew_{i}") or "").strip()
+        p = products.get(sku)
+        if p is None or not raw:
+            continue
+        try:
+            new_base = round(float(raw), 2)
+        except ValueError:
+            flash(f"Not a number: {raw}", "error")
+            continue
+        if abs(new_base - p.base_price) < 1e-9:
+            continue
+        items.append(
+            {"sku": sku, "old_base": p.base_price, "new_base": new_base}
+        )
+        updated.append(p.model_copy(update={"base_price": new_base}))
+        target = price_for(new_base)
+        if abs(target - p.sell_price) > 1e-9:
+            changes.append(
+                {
+                    "sku": sku,
+                    "old_price": p.sell_price,
+                    "new_price": target,
+                    "reason": f"thu inflation base {p.base_price:.2f} → {new_base:.2f}",
+                }
+            )
+    if not items:
+        flash("No inflated prices to record", "error")
+        return redirect(url_for("main.report_new"))
+
+    days = store.list_days()
+    day = max((d.day_number for d in days), default=0) + 1
+    store.save_inflation_report(day, items)
+    store.save_products(updated)
+    store.add_price_changes(day, changes)
+    flash(
+        f"Inflation report saved — {len(items)} item(s), "
+        f"{len(changes)} price change(s) pending",
+        "ok",
+    )
+    return redirect(url_for("main.reports"))

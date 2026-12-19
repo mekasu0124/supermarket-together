@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block body %}
+<h1>Reports</h1>
+<p class="sub">Thursday price inflation reports — read only.</p>
+
+<div class="actions" style="margin-bottom: 20px">
+  <a class="btn primary" href="{{ url_for('main.report_new') }}">New report</a>
+</div>
+
+{% for rep in reports %}
+<h2 style="font-size: 15px">Day {{ rep.day_number }} · {{ rep.date }}</h2>
+<table class="wide">
+  <thead>
+    <tr>
+      <th>Item</th>
+      <th class="num">Old base</th>
+      <th class="num">New base</th>
+      <th class="num">New sell</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for it in rep["items"] %}
+    <tr>
+      <td>{{ it.name }}</td>
+      <td class="num dim">${{ '%.2f'|format(it.old_base) }}</td>
+      <td class="num warn">${{ '%.2f'|format(it.new_base) }}</td>
+      <td class="num ok">${{ '%.2f'|format(it.new_sell) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="dim">No inflation reports yet.</p>
+{% endfor %}
+{% endblock %}

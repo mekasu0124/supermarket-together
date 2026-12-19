@@ -13,6 +13,7 @@
     <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if request.endpoint == 'main.dashboard' }}">Dashboard</a>
     <a href="{{ url_for('main.inventory') }}" class="{{ 'active' if request.endpoint == 'main.inventory' }}">Inventory</a>
     <a href="{{ url_for('main.eod') }}" class="{{ 'active' if request.endpoint == 'main.eod' }}">EOD</a>
+    <a href="{{ url_for('main.reports') }}" class="{{ 'active' if request.endpoint == 'main.reports' }}">Reports</a>
     <a href="{{ url_for('main.days') }}" class="{{ 'active' if request.endpoint == 'main.days' }}">Days</a>
     <a href="{{ url_for('main.yearly') }}" class="{{ 'active' if request.endpoint == 'main.yearly' }}">Yearly</a>
   </nav>

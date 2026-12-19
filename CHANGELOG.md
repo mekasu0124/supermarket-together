@@ -5,6 +5,24 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.22] - 2026-12-19
+
+### Added
+- **Reports** nav tab (`/reports`): read-only list of Thursday price-inflation
+  reports (item, old base, new base, computed new sell), newest first.
+- **New report** screen (`/reports/new`): category tabs (basic / dairy / soda),
+  per-item current base (read-only) + inflated price input, 6 default entries
+  (the six basic items), "+ new entry" adds a row without resetting the form
+  and autofocuses it (no scroll jump).
+- Tables `inflation_reports` + `inflation_items`; `store.save_inflation_report`,
+  `store.list_inflation_reports`.
+
+### Changed
+- Saving an inflation report updates the items' `base_price`, records the
+  report, and creates **price-change notifications** (old sell → `price_for(new
+  base)`, reason "thu inflation base X → Y") so the dashboard widget and the
+  inventory banner pick them up.
+
 ## [0.0.21] - 2026-12-19
 
 ### Added

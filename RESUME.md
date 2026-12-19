@@ -7,7 +7,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.21, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.22, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
@@ -20,7 +20,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.21** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.22** in `pyproject.toml` + `CHANGELOG.md`.
 - Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
@@ -106,6 +106,13 @@ Current products (source of truth = `main.db`; `inventory.json` mirrors it) — 
 **User closed day 1 through the wizard before the board-complaints screen existed** — user confirmed nothing is missing: day 1 had **0 too-expensive and 0 not-found** by reality, so no price changes is correct. Live DB: `days` day 1 (rev 377, expenses 3152.40, customers 50, bought 1052.40, other 2100, weekday 0 = Mon, not_found/too_expensive 0), day_counts day 1 + day 2 openings, 6 orders ($319.50 total), products = doc's after-counts (honey 48/20/9, pasta 30/30/2, rice 48/30/10, salt 203/50/19, sugar 65/40/20, water 72/30/19). Day-1 `day_counts.base_price/sell_price` were 0.0 (columns added after that close) and were backfilled from `products` on 2026-12-18. No reset needed.
 - **Stock purchases are tracked as their own order line, NOT in Expenses** (user chose this).
 - "Adaptation" from foot traffic = sold derived from count snapshots vs customers per day. No receipts exist in game.
+
+## Thursday inflation reports (v0.0.22)
+Nav tab **Reports** → `/reports` (read-only list of saved reports: item / old base / new base / computed new sell, newest first) and **New report** → `/reports/new`.
+`/reports/new` form (`report_new.html`): category tabs (basic/dairy/soda) as submit buttons `action=tab:<cat>`; default 6 rows = the six basic items; each row = item select `rsku_{i}`, read-only current base, inflated base input `rnew_{i}`; "+ new entry" (`action=add`) appends one row blank (no form reset, autofocus on the new row); rows on other tabs ride along as hidden `rsku_/rnew_` inputs. `POST /reports/save`.
+On save: for every row with a different non-empty base → `inflation_reports` + `inflation_items` rows, `products.base_price` updated, and a `price_changes` row when `price_for(new_base) != sell_price` (reason `thu inflation base X → Y`, done=0) → dashboard widget + inventory banner pick it up.
+Tables: `inflation_reports(id, day_number, date)`, `inflation_items(report_id, sku, old_base, new_base)`.
+**Note:** day_number recorded = last closed day + 1.
 
 ## Furniture tab (v0.0.20)
 `furniture` table: sku, name, price, kwh, count. Seeded on app start (`store.seed_furniture()`, FURNITURE_SEED): checkout_right 1, storage_shelf 2, product_shelf 2, product_shelf_half 1, double_fridge 2 (user's known owned items), prices/kWh from the Essential Furniture screenshots. `/inventory?tab=furniture` edits price + count; `POST /inventory/furniture`; total = price × count. **User should verify the owned counts** (basic_fridge/freezer/standing_freezer seeded 0 — unknown).

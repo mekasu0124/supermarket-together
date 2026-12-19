@@ -43,6 +43,10 @@ nav a.active { color: var(--text); background: #2b3039; }
   margin-bottom: -1px;
 }
 .subnav a:hover { color: var(--text); }
+.subnav .tabbtn { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 14px; color: var(--dim); cursor: pointer; font: inherit; margin-bottom: -1px; }
+.subnav .tabbtn.active { color: var(--text); border-bottom-color: #4b6bfb; }
+a.btn { display: inline-block; background: #2b3039; border: 1px solid var(--line); color: var(--text); padding: 9px 18px; border-radius: 8px; text-decoration: none; }
+a.btn.primary { background: #3b5bdb; border-color: #3b5bdb; }
 .subnav a.active { color: var(--text); border-bottom-color: #4b6bfb; }
 main { padding: 28px; max-width: 1280px; margin: 0 auto; }
 h1 { margin: 0 0 6px; font-size: 22px; }

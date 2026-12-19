@@ -95,6 +95,23 @@ class OrderRow(Base):
     cost = Column(Float, default=0.0)
 
 
+class InflationReportRow(Base):
+    __tablename__ = "inflation_reports"
+
+    id = Column(Integer, primary_key=True)
+    day_number = Column(Integer, default=0)
+    date = Column(Date, default=date.today)
+
+
+class InflationItemRow(Base):
+    __tablename__ = "inflation_items"
+
+    report_id = Column(Integer, primary_key=True)
+    sku = Column(String, primary_key=True)
+    old_base = Column(Float, default=0.0)
+    new_base = Column(Float, default=0.0)
+
+
 class PriceChangeRow(Base):
     __tablename__ = "price_changes"
 
@@ -611,3 +628,55 @@ def save_furniture(items: list[dict]) -> None:
             row.count = item["count"]
             row.price = item["price"]
         s.commit()
+
+
+def save_inflation_report(day_number: int, items: list[dict]) -> int:
+    with session() as s:
+        rep = InflationReportRow(day_number=day_number, date=date.today())
+        s.add(rep)
+        s.flush()
+        for it in items:
+            s.add(
+                InflationItemRow(
+                    report_id=rep.id,
+                    sku=it["sku"],
+                    old_base=it["old_base"],
+                    new_base=it["new_base"],
+                )
+            )
+        s.commit()
+        return rep.id
+
+
+def list_inflation_reports() -> list[dict]:
+    with session() as s:
+        reps = list(
+            s.scalars(
+                select(InflationReportRow).order_by(InflationReportRow.id.desc())
+            )
+        )
+        out = []
+        for r in reps:
+            items = list(
+                s.scalars(
+                    select(InflationItemRow).where(
+                        InflationItemRow.report_id == r.id
+                    )
+                )
+            )
+            out.append(
+                {
+                    "id": r.id,
+                    "day_number": r.day_number,
+                    "date": str(r.date),
+                    "items": [
+                        {
+                            "sku": i.sku,
+                            "old_base": i.old_base,
+                            "new_base": i.new_base,
+                        }
+                        for i in items
+                    ],
+                }
+            )
+        return out
