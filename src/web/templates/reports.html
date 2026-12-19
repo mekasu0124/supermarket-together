@@ -2,7 +2,7 @@
 {% block title %}Reports{% endblock %}
 {% block body %}
 <h1>Reports</h1>
-<p class="sub">Thursday price inflation reports — read only.</p>
+<p class="sub">Thursday surge-pricing reports. Base prices go up Thursday morning and return to normal after the day ends — Revert puts them back.</p>
 
 <div class="actions" style="margin-bottom: 20px">
   <a class="btn primary" href="{{ url_for('main.report_new') }}">New report</a>
@@ -15,8 +15,9 @@
     <tr>
       <th>Item</th>
       <th class="num">Old base</th>
-      <th class="num">New base</th>
-      <th class="num">New sell</th>
+      <th class="num">Surge base</th>
+      <th class="num">Surge sell</th>
+      <th class="num">Base now</th>
     </tr>
   </thead>
   <tbody>
@@ -26,10 +27,20 @@
       <td class="num dim">${{ '%.2f'|format(it.old_base) }}</td>
       <td class="num warn">${{ '%.2f'|format(it.new_base) }}</td>
       <td class="num ok">${{ '%.2f'|format(it.new_sell) }}</td>
+      <td class="num {{ 'ok' if it.base_now == it.old_base else 'warn' }}">${{ '%.2f'|format(it.base_now) }}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
+{% if rep.inverted %}
+<p class="dim">Bases are back to normal.</p>
+{% else %}
+<form method="post" action="{{ url_for('main.report_revert', report_id=rep.id) }}">
+  <div class="actions">
+    <button type="submit">Revert bases to normal</button>
+  </div>
+</form>
+{% endif %}
 {% else %}
 <p class="dim">No inflation reports yet.</p>
 {% endfor %}

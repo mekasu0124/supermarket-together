@@ -34,21 +34,30 @@ def _pending_changes(products):
     out = []
     for p in products:
         target = price_for(p.base_price)
-        if abs(target - p.sell_price) < 1e-9:
+        off = abs(target - p.sell_price) > 1e-9
+        if not off and p.priced:
             continue
         row = latest.get(p.sku)
-        out.append(
-            row
-            if row and abs(row["new_price"] - target) < 1e-9
-            else {
+        if row and (not off or abs(row["new_price"] - target) < 1e-9):
+            out.append({**row, "old_price": p.sell_price})
+        elif off:
+            out.append({
                 "day_number": 0,
                 "sku": p.sku,
                 "old_price": p.sell_price,
                 "new_price": target,
                 "reason": "suggested price",
                 "done": False,
-            }
-        )
+            })
+        else:
+            out.append({
+                "day_number": 0,
+                "sku": p.sku,
+                "old_price": 0.0,
+                "new_price": target,
+                "reason": "new item",
+                "done": False,
+            })
     return out
 
 
@@ -311,6 +320,7 @@ def inventory_add():
                 case_price=case_price,
                 qty_per_case=qty_per_case,
                 sell_price=price_for(base_price),
+                priced=False,
             )
         )
 
@@ -346,7 +356,9 @@ def price_changes_done():
     products = {p.sku: p for p in store.list_products()}
     changes = _pending_changes(list(products.values()))
     updated = [
-        products[c["sku"]].model_copy(update={"sell_price": c["new_price"]})
+        products[c["sku"]].model_copy(
+            update={"sell_price": c["new_price"], "priced": True}
+        )
         for c in changes
         if c["sku"] in products
     ]
@@ -800,10 +812,34 @@ def reports():
         for it in rep["items"]:
             p = prods.get(it["sku"])
             it["name"] = p.name if p else it["sku"]
+            it["base_now"] = p.base_price if p else it["new_base"]
             it["new_sell"] = price_for(it["new_base"])
+            it["sell_now"] = price_for(it["base_now"])
+        rep["inverted"] = all(
+            abs(it["base_now"] - it["old_base"]) < 1e-9 for it in rep["items"]
+        )
     return render_template(
         "reports.html", reports=reps, weekdays=WEEKDAYS
     )
+
+
+@bp.post("/reports/<int:report_id>/revert")
+def report_revert(report_id):
+    prods = {p.sku: p for p in store.list_products()}
+    rep = next(
+        (r for r in store.list_inflation_reports() if r["id"] == report_id), None
+    )
+    if rep is None:
+        flash("No such report", "error")
+        return redirect(url_for("main.reports"))
+    updated = [
+        prods[it["sku"]].model_copy(update={"base_price": it["old_base"]})
+        for it in rep["items"]
+        if it["sku"] in prods
+    ]
+    store.save_products(updated)
+    flash(f"{len(updated)} base price(s) back to normal", "ok")
+    return redirect(url_for("main.reports"))
 
 
 @bp.get("/reports/new")

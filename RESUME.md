@@ -8,7 +8,7 @@ Built by AI, prompted by mekasu0124.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — **v0.0.27**, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — **v0.0.28**, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — export/mirror of the product table (rewritten on every `save_products`/`add_products`)
 - `fixtures.json` — 13 fixture prices the user supplied (superseded in detail by the Furniture tab)
@@ -22,7 +22,7 @@ Built by AI, prompted by mekasu0124.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Per-repo git identity: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.27** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.28** in `pyproject.toml` + `CHANGELOG.md`.
 - Every change set: bump `pyproject.toml`, add a `CHANGELOG.md` entry, update this file if behavior/state changed, commit to `dev`, ff-merge to `main`, push both.
 
 ## Data files (outside workspace)
@@ -38,10 +38,10 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 
 ## Code map
 - `src/paths.py` — APP_DIR/ENV/CONFIG/DB/SEED paths, `AppConfig`, `ensure_home()`, `db_url()`
-- `src/models.py` — Pydantic `Product` (sku, name, category, storage d/r/f, shelf_type full/half, base_price, case_price, qty_per_case, sell_price, max_full_shelf, max_half_shelf, on_shelf, in_storage, overflow; props ceiling/overpriced/total/shelf_space/unit_profit) and `Day` (day_number, date, revenue, expenses, customers, year, weekday, notes, not_found, too_expensive, times_robbed, filthiness, robber_loss, bought_cost, rent, electricity, wages, other_costs; props profit/balance/total_costs)
+- `src/models.py` — Pydantic `Product` (sku, name, category, storage d/r/f, shelf_type full/half, base_price, case_price, qty_per_case, sell_price, **priced**, max_full_shelf, max_half_shelf, keep_cases, on_shelf, in_storage, overflow; props ceiling/overpriced/total/shelf_space/unit_profit) and `Day` (day_number, date, revenue, expenses, customers, year, weekday, notes, not_found, too_expensive, times_robbed, filthiness, robber_loss, bought_cost, rent, electricity, wages, other_costs; props profit/balance/total_costs)
 - `src/store.py` — SQLAlchemy tables: `products`, `days`, `day_counts`, `orders`, `not_found`, `too_expensive`, `price_changes`, `inflation_reports`, `inflation_items`, `furniture`.
   Functions: `seed_from_json()`, `seed_furniture()`, `export_json()`, `list_products()`, `add_products()`, `save_products()`, `list_days()`, `add_day()`, `save_counts()`, `list_counts()`, `save_openings()`, `list_openings()`, `save_order()`, `list_orders()`, `save_complaints()`, `list_not_found()`, `list_too_expensive()`, `day_sales()`, `save_price_changes()`, `add_price_changes()`, `list_price_changes(pending_first=)`, `mark_price_changes_done()`, `save_inflation_report()`, `list_inflation_reports()`, `list_furniture()`, `save_furniture()`.
-  `_migrate()` adds missing columns (`days.*` report/weekday ints+floats, `day_counts.open_*` + price snapshot, `products.shelf_type`, `price_changes.done`).
+  `_migrate()` adds missing columns (`days.*` report/weekday ints+floats, `day_counts.open_*` + price snapshot, `products.shelf_type`, `products.keep_cases`, `products.priced`, `price_changes.done`).
   `PRODUCT_ORDER` fixes display order (basic 6 → dairy 5 → milk brick → sodas in user order); unknown skus alphabetically after.
 - `src/logic.py` — `is_inflation_day`, `ceiling_for`, `markup_for`, `price_for`, `stock_value`, `expected_revenue`, `year_for`, `settle`, `keep_cases_for`, `par_units`, `cases_needed`, `truck_order`, `target_for`, `price_changes`, `price_status`. Constants `CHEAP=1.00`, `EXPENSIVE=2.50`, `ADJUST=0.50`, `WEEKDAYS`, `INFLATION_WEEKDAY=3`, `COVER_DAYS=2`.
 - `src/main.py` — `app = create_app()`; `main()` runs debug + reloader on 127.0.0.1:5000
@@ -57,12 +57,13 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 - `/days` — read-only history (the EOD wizard is the only way to close a day)
 - `/yearly` — read-only year rollup
 - `/eod` → `/eod/board` → `/eod/order` → `/eod/after` → `/eod/report` → `/eod/confirm` (5-step wizard)
-- `/reports` (read-only list), `/reports/new`, `/reports/save`
+- `/reports` (list + **Revert bases** button), `/reports/new`, `/reports/save`, `POST /reports/<id>/revert`
 - `/price-changes/done` — **applies** every pending change to `products.sell_price`, then marks the rows done (v0.0.27)
 
 ## Game facts learned (do not re-derive)
 - Currency $. Store hours 08:00–22:30. 1 real sec = 1 game minute (~14m30s per day).
-- **Every Thursday at 08:00** base prices inflate; user must reprice. `logic.is_inflation_day(n) = n % 7 == 4` (day 1 = Mon → 4, 11, 18…). Amount per tier `U(0.05,0.15)+U(0.04,0.08) = day/40`, rounded 2dp; only ever up; a growing prefix of the 55 tiers inflates ~3-4 tiers/week, all 55 from day 109 (week 16). Selling prices do NOT auto-update. HUD shows balance, franchise level, time, weekday, player level.
+- **Every Thursday at 08:00** base prices inflate; user must reprice. `logic.is_inflation_day(n) = n % 7 == 4` (day 1 = Mon → 4, 11, 18…). Amount per tier `U(0.05,0.15)+U(0.04,0.08) = day/40`, rounded 2dp; a growing prefix of the 55 tiers inflates ~3-4 tiers/week, all 55 from day 109 (week 16). Selling prices do NOT auto-update.
+- **The surge is TEMPORARY (corrected 2026-12-19):** the Thursday base prices return to the pre-surge values after the day ends (confirmed in game — Friday's bases were the originals again). `inflation_items.old_base` is the revert value. The app copy used to say "never come back down" — that was wrong. HUD shows balance, franchise level, time, weekday, player level.
 - Customer complaint rule: **price ≥ 2× base** = chance of not buying. Ceiling = 2× base − $0.01.
 - Shelf counters: red = on shelf, green = in storage, yellow = overflow (boxes on floor).
 - Manager's board has two overflow columns: **found too expensive** and **not found** (previous day).
@@ -109,6 +110,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 - **New report** (`/reports/new`, `report_new.html`): category tab buttons (`action=tab:<cat>`), default 6 rows = the six basic items, each with an item select `rsku_{i}`, read-only current base, and inflated base input `rnew_{i}`; **+ new entry** (`action=add`) appends a row without resetting the form and autofocuses it; rows on other tabs ride along as hidden inputs. `POST /reports/save`.
 - On save: for every row whose base differs → `inflation_reports` + `inflation_items` rows, `products.base_price` updated, and a `price_changes` row when `price_for(new_base) != sell_price` (reason `thu inflation base X → Y`, done=0) → dashboard widget + inventory banner pick it up.
 - Tables: `inflation_reports(id, day_number, date)`, `inflation_items(report_id, sku, old_base, new_base)`.
+- **Revert** (`POST /reports/<id>/revert`, button on `/reports`): sets each item's `base_price` back to `old_base`. The page shows `Base now` per item and says "Bases are back to normal" once reverted.
 - `day_number` recorded = last closed day + 1.
 
 ## Inventory page (merged Stock + Prices)
@@ -131,8 +133,8 @@ Product table (one Save): **Keep cases** (`keep_{sku}`) · **Cat** (`cat_{sku}` 
 | 3 | Wed | 639.00 | 2336.35 | 1619.35 | 717.00 | 55 |
 
 Day 1's `other_costs` 2100 = fixtures (checkout 1000 + 2 product shelves 500 + 2 storage shelves 600).
-**Next day = day 4 = Thursday** (inflation day). A **Thursday inflation report exists for day 4** (6 basic items: pasta 1.35→1.50, water 0.89→0.99, honey 2.50→2.78, rice 1.45→1.61, salt 0.45→0.50, sugar 1.49→1.65) and the bases in `products` were updated by it. Only Honey Cereals crossed a price grid step under the old grid (3.50→4.00); that change is marked done.
-No complaints recorded for days 1–3 (all zeros). **19 pending price-change rows at day 4:** every item whose `sell_price` ≠ `price_for(base)` — the 6 basics, 6 dairy and 7 old sodas (the 7 new drinks are already at their suggestion). The pending list is **derived** by `routes._pending_changes()` so it cannot go stale; `POST /price-changes/done` applies the new prices to `products.sell_price`.
+**Days 1–3 are closed; day 4 (Thu) is NOT yet closed in the app** — the game is already on **Friday** and the surge has ended, so the 6 basic bases were reverted to `inflation_items.old_base` (pasta 1.35, water 0.89, honey 2.50, rice 1.45, salt 0.45, sugar 1.49). The day-4 inflation report (`inflation_reports` id 1) is kept as history and shows "Bases are back to normal".
+No complaints recorded for days 1–3 (all zeros). **26 pending price-change rows at day 4:** the 7 new drinks (`new item`, `products.priced = 0`, never set in game) + the 19 items whose `sell_price` ≠ `price_for(base)` (6 basics after the revert, 6 dairy, 7 old sodas). The pending list is **derived** by `routes._pending_changes()` so it cannot go stale; `POST /price-changes/done` applies the new prices to `products.sell_price` and sets `priced = True`.
 
 **Products (26 = 19 + 7 new sodas, source of truth = `main.db`, mirrored in `inventory.json`):**
 
@@ -204,6 +206,7 @@ A server was left running detached; its log is `/tmp/supermarket_together.log`. 
 14. v0.0.25 — `keep_cases` par model: truck order targets `max_full_shelf + keep_cases × qpc`, Auto keep cases from avg daily sales (2-day cover).
 15. v0.0.26 — 7 new soda drinks added (26 products); the "Right now — truck order" popup is a read-only suggestion again (1 case per new item until shelf capacity is known).
 16. v0.0.27 — pending price changes are derived from the products and "Mark done" applies them to `sell_price` (19 pending at day 4).
+17. v0.0.28 — Thursday surge is temporary: `products.priced` flag, report **Revert** button, the 6 basic bases back to `old_base`, 7 new drinks on the list (`new item`) → 26 pending.
 
 ## User preferences
 - No comments in code. No god files. Separate UI / logic / data.

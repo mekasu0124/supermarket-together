@@ -13,6 +13,7 @@ class Product(BaseModel):
     case_price: float
     qty_per_case: int
     sell_price: float
+    priced: bool = True
     max_full_shelf: int | None = None
     max_half_shelf: int | None = None
     keep_cases: int = 1

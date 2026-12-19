@@ -24,6 +24,7 @@ class ProductRow(Base):
     case_price = Column(Float, nullable=False)
     qty_per_case = Column(Integer, nullable=False)
     sell_price = Column(Float, nullable=False)
+    priced = Column(Integer, default=1)
     max_full_shelf = Column(Integer)
     max_half_shelf = Column(Integer)
     keep_cases = Column(Integer, default=1)
@@ -200,6 +201,10 @@ def _migrate(engine) -> None:
             conn.exec_driver_sql(
                 "ALTER TABLE products ADD COLUMN shelf_type VARCHAR DEFAULT 'full'"
             )
+        if "priced" not in qcols:
+            conn.exec_driver_sql(
+                "ALTER TABLE products ADD COLUMN priced INTEGER DEFAULT 1"
+            )
         if "keep_cases" not in qcols:
             conn.exec_driver_sql(
                 "ALTER TABLE products ADD COLUMN keep_cases INTEGER DEFAULT 1"
@@ -233,6 +238,7 @@ def to_model(row: ProductRow) -> Product:
         case_price=row.case_price,
         qty_per_case=row.qty_per_case,
         sell_price=row.sell_price,
+        priced=bool(row.priced if row.priced is not None else 1),
         max_full_shelf=row.max_full_shelf,
         max_half_shelf=row.max_half_shelf,
         keep_cases=row.keep_cases or 1,
@@ -263,6 +269,7 @@ def seed_from_json() -> int:
                         case_price=v["case_price"],
                         qty_per_case=v["qty_per_case"],
                         sell_price=v["sell_price"],
+                        priced=int(v.get("priced", True)),
                         max_full_shelf=v.get("max_full_shelf"),
                         max_half_shelf=v.get("max_half_shelf"),
                         keep_cases=v.get("keep_cases", 1),
@@ -288,6 +295,7 @@ def export_json() -> None:
             "case_price": p.case_price,
             "qty_per_case": p.qty_per_case,
             "sell_price": p.sell_price,
+            "priced": p.priced,
             "max_full_shelf": p.max_full_shelf,
             "max_half_shelf": p.max_half_shelf,
             "keep_cases": p.keep_cases,
@@ -347,6 +355,7 @@ def add_products(products: list[Product]) -> None:
                     case_price=p.case_price,
                     qty_per_case=p.qty_per_case,
                     sell_price=p.sell_price,
+                    priced=int(p.priced),
                     max_full_shelf=p.max_full_shelf,
                     max_half_shelf=p.max_half_shelf,
                     keep_cases=p.keep_cases,

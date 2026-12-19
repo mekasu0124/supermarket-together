@@ -5,6 +5,25 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.28] - 2026-12-19
+
+### Fixed
+- **Thursday surge pricing is temporary.** The game returns base prices to
+  their pre-surge values after the day; the app claimed they "never come back
+  down". Copy in `dashboard.html`, `eod_report.html`, `inventory.html` and
+  `reports.html` corrected.
+- `POST /reports/<id>/revert` (button on `/reports`) sets a report's items back
+  to `inflation_items.old_base`. `/reports` now shows a **Base now** column.
+
+### Added
+- **`products.priced`** — a brand-new item stays on the price-change list
+  (reason `new item`) until "Mark done" applies its price, even when its
+  sell price already equals the suggestion.
+
+### Data
+- Reverted the 6 basic bases to `old_base`; the 7 new drinks flagged `priced=0`
+  → 26 pending price changes at day 4.
+
 ## [0.0.27] - 2026-12-19
 
 ### Fixed
