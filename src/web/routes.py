@@ -23,6 +23,12 @@ from ..paths import load_config
 bp = Blueprint("main", __name__)
 
 
+def _inflation_pending(day_number: int) -> bool:
+    return is_inflation_day(day_number) and not any(
+        r["day_number"] == day_number for r in store.list_inflation_reports()
+    )
+
+
 def _pending_changes(products):
     latest = {}
     for c in store.list_price_changes():
@@ -109,7 +115,7 @@ def dashboard():
         next_number=next_number,
         next_weekday=next_weekday,
         weekdays=WEEKDAYS,
-        inflation_day=is_inflation_day(next_number),
+        inflation_day=_inflation_pending(next_number),
         inflation_label=WEEKDAYS[INFLATION_WEEKDAY],
         top_sold=top_sold,
         total_sold=sum(sold.values()),
@@ -212,7 +218,7 @@ def _render_inventory(
         focus_index=focus_index,
         scroll=scroll,
         pending_changes=len(pending),
-        inflation_day=is_inflation_day(next_number),
+        inflation_day=_inflation_pending(next_number),
         inflation_label=WEEKDAYS[INFLATION_WEEKDAY],
     )
 

@@ -8,7 +8,7 @@ Built by AI, prompted by mekasu0124.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — **v0.0.29**, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — **v0.0.30**, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — export/mirror of the product table (rewritten on every `save_products`/`add_products`)
 - `fixtures.json` — 13 fixture prices the user supplied (superseded in detail by the Furniture tab)
@@ -22,7 +22,7 @@ Built by AI, prompted by mekasu0124.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Per-repo git identity: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.29** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.30** in `pyproject.toml` + `CHANGELOG.md`.
 - Every change set: bump `pyproject.toml`, add a `CHANGELOG.md` entry, update this file if behavior/state changed, commit to `dev`, ff-merge to `main`, push both.
 
 ## Data files (outside workspace)
@@ -110,7 +110,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 - **New report** (`/reports/new`, `report_new.html`): category tab buttons (`action=tab:<cat>`), default 6 rows = the six basic items, each with an item select `rsku_{i}`, read-only current base, and inflated base input `rnew_{i}`; **+ new entry** (`action=add`) appends a row without resetting the form and autofocuses it; rows on other tabs ride along as hidden inputs. `POST /reports/save`.
 - On save: for every row whose base differs → `inflation_reports` + `inflation_items` rows, `products.base_price` updated, and a `price_changes` row when `price_for(new_base) != sell_price` (reason `thu inflation base X → Y`, done=0) → dashboard widget + inventory banner pick it up.
 - Tables: `inflation_reports(id, day_number, date)`, `inflation_items(report_id, sku, old_base, new_base)`.
-- `/reports/new` defaults to **every product** (all 26) with category tabs (basic 6 / dairy 6 / soda 14) so the Thursday pass covers the whole catalogue. Inflation banners on the dashboard, inventory and EOD step 5 link to it.
+- `/reports/new` defaults to **every product** (all 26) with category tabs (basic 6 / dairy 6 / soda 14) so the Thursday pass covers the whole catalogue. Inflation banners on the dashboard and inventory link to it — they show via `routes._inflation_pending(day)` (inflation day **and** no report for that day yet), so filing the report clears them. EOD step 5 keeps its own `weekday == 3` banner.
 - `day_number` recorded = last closed day + 1.
 
 ## Inventory page (merged Stock + Prices)
@@ -216,6 +216,7 @@ A server was left running detached; its log is `/tmp/supermarket_together.log`. 
 16. v0.0.27 — pending price changes are derived from the products and "Mark done" applies them to `sell_price` (19 pending at day 4).
 17. v0.0.28 — `products.priced` flag so a brand-new item stays on the price-change list until its price is applied (kept in v0.0.29).
 18. v0.0.29 — inflation is cumulative: revert removed, bases back at the inflated values, Thursday report asks for every item.
+19. v0.0.30 — `routes._inflation_pending()`: the inflation banner only shows when that Thursday has no report yet.
 
 ## User preferences
 - No comments in code. No god files. Separate UI / logic / data.

@@ -5,6 +5,15 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.30] - 2026-12-19
+
+### Fixed
+- **Inflation banner no longer nags after the report is filed.**
+  `routes._inflation_pending(day)` = `is_inflation_day(day)` and no
+  `inflation_reports` row for that day yet. Day 4 (Thursday) already has
+  report id 1, so the dashboard/inventory banners are gone; the next Thursday
+  (day 11) still shows it.
+
 ## [0.0.29] - 2026-12-19
 
 ### Fixed
