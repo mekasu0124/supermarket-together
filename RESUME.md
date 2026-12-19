@@ -69,10 +69,10 @@ Current products (source of truth = `main.db`; `inventory.json` mirrors it) — 
 | gruyere_cheese | Gruyere Cheese | dairy | r | 2.25 | 180.0 | 80 | 3.00 | 162 | 81 | 162 | 80 | 78 |
 | skimmed_cheese | Skimmed Cheese | dairy | r | 2.35 | 188.0 | 80 | 3.50 | 162 | 81 | 162 | 80 | 78 |
 | fruit_yoghurt | Fruit Yogurt | dairy | r | 2.60 | 65.0 | 25 | 3.50 | 28 | 14 | 28 | 25 | 22 |
-| vanilla_yoghurt | Vanilla Yogurt | dairy | r | 3.95 | 98.75 | 25 | 5.50 | None | None | 0 | 0 | 0 |
+| vanilla_yoghurt | Vanilla Yogurt | dairy | r | 3.95 | 98.75 | 25 | 5.50 | 28 | 14 | 28 | 25 | 22 |
 | milk_brick | Milk Brick | basic | d | 0.91 | 27.3 | 30 | 1.50 | 72 | 36 | 72 | 30 | 18 |
 
-`max_full_shelf` = floor (a 100%-full shelf); `max_half_shelf = floor // 2`. **Vanilla Yogurt counts/capacity were not supplied** (0/0/0, cap None) — fill at the next EOD step 1. Categories: `basic` and `dairy` (dairy = 3 cheeses + 2 yogurts, storage `r`); milk brick is `basic`/dry. `PRODUCT_ORDER` updated to the user's display order (pasta, water, honey, rice, salt, sugar, emmental, gruyere, skimmed, fruit yogurt, vanilla yogurt, milk brick). `openings(2)` snapshot re-saved for all 12. Total 1900 units.
+`max_full_shelf` = floor (a 100%-full shelf); `max_half_shelf = floor // 2`. Vanilla Yogurt was filled in by the user by hand on 2026-12-19 (28/25/22, cap 28, half 14 — same as Fruit Yogurt); openings(2) + inventory.json were re-synced afterwards. NOTE: a manual DB edit leaves `day_counts.open_*` and `inventory.json` stale — re-run `store.save_openings(day, store.list_products())` + `store.export_json()` after any hand edit. Categories: `basic` and `dairy` (dairy = 3 cheeses + 2 yogurts, storage `r`); milk brick is `basic`/dry. `PRODUCT_ORDER` updated to the user's display order (pasta, water, honey, rice, salt, sugar, emmental, gruyere, skimmed, fruit yogurt, vanilla yogurt, milk brick). `openings(2)` snapshot re-saved for all 12. Total 1975 units.
 
 ## Pricing rule implemented (user's spec)
 - Cheap (≤$1.00 base) → 100% markup; expensive (≥$2.50) → 45%; linear between.
