@@ -5,6 +5,13 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.17] - 2026-12-19
+
+### Changed
+- Inventory table: removed the **Free** and **Order** columns, added a **Type**
+  column showing dry / fridge / frozen (from the product's storage flag).
+- Removed the now-unused `logic.order_cases()`.
+
 ## [0.0.16] - 2026-12-19
 
 ### Changed

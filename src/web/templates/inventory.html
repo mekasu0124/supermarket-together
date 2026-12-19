@@ -24,13 +24,12 @@
     <tr>
       <th>Item</th>
       <th>Cat</th>
+      <th>Type</th>
       <th class="num">On shelf</th>
       <th class="num">Storage</th>
       <th class="num">Overflow</th>
       <th class="num">Max shelf</th>
       <th class="num">Half shelf</th>
-      <th class="num">Free</th>
-      <th class="num">Order</th>
       <th class="num">Base</th>
       <th class="num">Ceiling</th>
       <th class="num">Sell</th>
@@ -45,13 +44,12 @@
     <tr>
       <td>{{ p.name }}</td>
       <td class="dim">{{ p.category }}</td>
+      <td class="dim">{{ {'d': 'dry', 'r': 'fridge', 'f': 'frozen'}.get(p.storage, p.storage) }}</td>
       <td><input type="number" min="0" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}"></td>
       <td><input type="number" min="0" name="storage_{{ p.sku }}" value="{{ p.in_storage }}"></td>
       <td><input type="number" min="0" name="overflow_{{ p.sku }}" value="{{ p.overflow }}"></td>
       <td><input type="number" min="0" name="cap_{{ p.sku }}" value="{{ p.max_full_shelf or 0 }}"></td>
       <td><input type="number" min="0" name="half_{{ p.sku }}" value="{{ p.max_half_shelf or 0 }}"></td>
-      <td class="num {{ 'warn' if p.shelf_space else '' }}">{{ p.shelf_space }}</td>
-      <td class="num {{ 'bad' if row.cases }}">{{ row.cases }}</td>
       <td class="num dim">{{ '%.2f'|format(p.base_price) }}</td>
       <td class="num dim">{{ '%.2f'|format(p.ceiling) }}</td>
       <td><input type="number" step="0.01" min="0" name="sell_{{ p.sku }}" value="{{ '%.2f'|format(p.sell_price) }}"></td>

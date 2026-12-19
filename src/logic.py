@@ -37,10 +37,6 @@ def on_mark(price: float) -> bool:
     return abs(price * 2 - round(price * 2)) < 1e-6
 
 
-def order_cases(p: Product) -> int:
-    return cases_needed(p)
-
-
 def stock_value(products: list[Product]) -> float:
     return round(sum(p.total * p.base_price for p in products), 2)
 

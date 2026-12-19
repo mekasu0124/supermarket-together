@@ -9,7 +9,6 @@ from ..logic import (
     base_price_changes,
     expected_revenue,
     is_inflation_day,
-    order_cases,
     price_changes,
     price_for,
     price_status,
@@ -104,8 +103,6 @@ def _inventory_rows():
         rows.append(
             {
                 "p": p,
-                "to_shelf": min(p.shelf_space, p.in_storage),
-                "cases": order_cases(p),
                 "margin": round((p.sell_price - p.base_price) / p.base_price * 100)
                 if p.base_price
                 else 0,
