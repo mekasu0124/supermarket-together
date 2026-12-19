@@ -111,6 +111,18 @@ button:hover { filter: brightness(1.15); }
 .split h2 a { color: var(--dim); text-decoration: none; }
 .split h2 a:hover { color: var(--text); }
 .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; }
+.flash.warn { background: #33300f; color: var(--amber); }
+.flash.notice { display: flex; align-items: center; gap: 12px; }
+.flash.notice .btn {
+  background: #2b3039;
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 6px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  font: inherit;
+}
+.flash.notice button { padding: 6px 14px; }
 .card.clickable { display: block; text-decoration: none; color: inherit; cursor: pointer; }
 .card.clickable:hover { border-color: #4b6bfb; }
 .modal { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; z-index: 10; }

@@ -15,7 +15,7 @@
   <div class="card"><div class="label">Days closed</div><div class="value">{{ days_closed }}</div></div>
   <a class="card clickable" href="#start-report">
     <div class="label">Start day report</div>
-    <div class="value {{ 'warn' if changes else 'dim' }}">{{ changes|length }} price change{{ '' if changes|length == 1 else 's' }}</div>
+    <div class="value {{ 'warn' if pending_changes else 'dim' }}">{{ pending_changes }} price change{{ '' if pending_changes == 1 else 's' }}</div>
   </a>
 </div>
 
@@ -26,18 +26,26 @@
     <h2>Start day report — price changes</h2>
     {% if changes %}
     <table>
-      <thead><tr><th>Item</th><th class="num">From</th><th class="num">To</th><th>Why</th></tr></thead>
+      <thead><tr><th>Item</th><th class="num">From</th><th class="num">To</th><th>Why</th><th>Done</th></tr></thead>
       <tbody>
       {% for c in changes %}
         <tr>
           <td>{{ names.get(c.sku, c.sku) }}</td>
-          <td class="num dim">${{ '%.2f'|format(c.old_price) }}</td>
+          <td class="num dim">{{ '$%.2f'|format(c.old_price) if c.old_price else '—' }}</td>
           <td class="num {{ 'bad' if c.new_price > c.old_price else 'ok' }}">${{ '%.2f'|format(c.new_price) }}</td>
           <td class="dim">{{ c.reason }}</td>
+          <td class="{{ 'ok' if c.done else 'warn' }}">{{ 'done' if c.done else 'pending' }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
+    {% if pending_changes %}
+    <div class="form-inline">
+      <form method="post" action="{{ url_for('main.price_changes_done') }}">
+        <button class="primary" type="submit">Mark done</button>
+      </form>
+    </div>
+    {% endif %}
     {% else %}
     <p class="dim">No price changes. Set prices in game as they are.</p>
     {% endif %}

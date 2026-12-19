@@ -5,6 +5,19 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.13] - 2026-12-18
+
+### Added
+- Adding new items creates a **price change notification** (`reason = "new item"`,
+  old → suggested sell price).
+- Inventory page notice banner while price changes are pending with two
+  buttons: **Go to list** (opens the dashboard price-changes popup) and
+  **Mark done**.
+- `price_changes.done` flag (migrated), `store.add_price_changes()`,
+  `store.mark_price_changes_done()`, `POST /price-changes/done`.
+- Price-change popup and the dashboard card show pending vs done, pending
+  items first and newest first.
+
 ## [0.0.12] - 2026-12-18
 
 ### Added

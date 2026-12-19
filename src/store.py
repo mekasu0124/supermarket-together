@@ -102,6 +102,7 @@ class PriceChangeRow(Base):
     old_price = Column(Float, default=0.0)
     new_price = Column(Float, default=0.0)
     reason = Column(String, default="")
+    done = Column(Integer, default=0)
 
 
 _engine = None
@@ -144,6 +145,11 @@ def _migrate(engine) -> None:
                 conn.exec_driver_sql(
                     f"ALTER TABLE day_counts ADD COLUMN {name} FLOAT DEFAULT 0.0"
                 )
+        pcols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(price_changes)")}
+        if pcols and "done" not in pcols:
+            conn.exec_driver_sql(
+                "ALTER TABLE price_changes ADD COLUMN done INTEGER DEFAULT 0"
+            )
 
 
 
@@ -409,11 +415,30 @@ def save_price_changes(day_number: int, changes: list[dict]) -> None:
         s.commit()
 
 
-def list_price_changes(day_number: int | None = None) -> list[dict]:
+def add_price_changes(day_number: int, changes: list[dict]) -> None:
+    with session() as s:
+        for c in changes:
+            row = s.get(PriceChangeRow, (day_number, c["sku"]))
+            if row is None:
+                row = PriceChangeRow(day_number=day_number, sku=c["sku"])
+                s.add(row)
+            row.old_price = c["old_price"]
+            row.new_price = c["new_price"]
+            row.reason = c["reason"]
+            row.done = 0
+        s.commit()
+
+
+def list_price_changes(
+    day_number: int | None = None, pending_first: bool = False
+) -> list[dict]:
     with session() as s:
         q = select(PriceChangeRow).order_by(PriceChangeRow.day_number.desc())
         if day_number is not None:
             q = q.where(PriceChangeRow.day_number == day_number)
+        rows = list(s.scalars(q))
+        if pending_first:
+            rows.sort(key=lambda r: (r.done, -r.day_number))
         return [
             {
                 "day_number": r.day_number,
@@ -421,9 +446,23 @@ def list_price_changes(day_number: int | None = None) -> list[dict]:
                 "old_price": r.old_price,
                 "new_price": r.new_price,
                 "reason": r.reason,
+                "done": bool(r.done),
             }
-            for r in s.scalars(q)
+            for r in rows
         ]
+
+
+def mark_price_changes_done(day_number: int | None = None) -> int:
+    with session() as s:
+        rows = s.scalars(select(PriceChangeRow).where(PriceChangeRow.done == 0))
+        n = 0
+        for r in rows:
+            if day_number is not None and r.day_number != day_number:
+                continue
+            r.done = 1
+            n += 1
+        s.commit()
+        return n
 
 
 def list_counts(day_number: int) -> dict[str, tuple[int, int, int]]:

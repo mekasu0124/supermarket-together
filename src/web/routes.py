@@ -40,7 +40,7 @@ def dashboard():
     stock = stock_value(products)
     revenue = expected_revenue(products)
     orders = store.list_orders()
-    changes = store.list_price_changes(latest.day_number) if latest else []
+    changes = store.list_price_changes(pending_first=True)
 
     capacity = sum(p.max_full_shelf or 0 for p in products)
     on_shelf = sum(p.on_shelf for p in products)
@@ -76,6 +76,7 @@ def dashboard():
         profit=round(revenue - stock, 2),
         order_total=round(sum(o["cost"] for o in orders), 2),
         changes=changes,
+        pending_changes=sum(1 for c in changes if not c["done"]),
         names=names,
         days_closed=len(days),
         capacity=capacity,
@@ -132,11 +133,13 @@ def _draft_indices(form):
 
 
 def _render_inventory(drafts, new_items=None):
+    pending = [c for c in store.list_price_changes(pending_first=True) if not c["done"]]
     return render_template(
         "inventory.html",
         rows=_inventory_rows(),
         drafts=drafts,
         new_items=new_items or [],
+        pending_changes=len(pending),
     )
 
 
@@ -232,8 +235,29 @@ def inventory_add():
         return redirect(url_for("main.inventory"))
 
     store.add_products(new_products)
+    days = store.list_days()
+    current_day = max((d.day_number for d in days), default=0)
+    store.add_price_changes(
+        current_day,
+        [
+            {
+                "sku": p.sku,
+                "old_price": 0.0,
+                "new_price": p.sell_price,
+                "reason": "new item",
+            }
+            for p in new_products
+        ],
+    )
     flash(f"{len(new_products)} item(s) added", "ok")
     return _render_inventory(_blank_drafts(), new_items=new_products)
+
+
+@bp.post("/price-changes/done")
+def price_changes_done():
+    n = store.mark_price_changes_done()
+    flash(f"{n} price change(s) marked done", "ok")
+    return redirect(url_for("main.dashboard"))
 
 
 @bp.post("/inventory/truck")

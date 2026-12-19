@@ -7,7 +7,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.12, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.13, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
@@ -20,7 +20,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.12** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.13** in `pyproject.toml` + `CHANGELOG.md`.
 - Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
@@ -93,7 +93,7 @@ Current products (source of truth = `main.db`; `inventory.json` mirrors it) — 
 
 **Base price is immutable outside the game:** the `/inventory` page shows base price and ceiling read-only (no `base_*` inputs); base only changes via the EOD price-check screen. The Add-item form still takes a base for a new product. `logic.base_price_changes(products, bases)` emits a price change when a base moved AND `price_for(new_base) != sell_price`, reason `base X → Y`. `logic.price_status(p)` shared by `/inventory` and the price-check screen.
 
-**Start Day Report (dashboard card + `:target` popup, no JS):** dashboard shows a clickable card "Start day report — N price changes" (changes of the last closed day, from `price_changes`). Popup lists Item / From / To / Why.
+**Start Day Report (dashboard card + `:target` popup, no JS):** dashboard shows a clickable card "Start day report — N price changes" (pending count). Popup lists Item / From / To / Why / Done, ordered pending-first then newest day first (`store.list_price_changes(pending_first=True)`), with a Mark done button (`POST /price-changes/done`). Adding new items also creates price changes (reason "new item", old — → suggested sell) and shows a notice banner on `/inventory` with Go to list (dashboard popup) and Mark done buttons.
 
 **Dashboard re-imagined 2026-12-18** (user: summary only, no per-item table — details live on `/stock` and `/prices`):
 - header: last closed day + weekday, next day ready to open
