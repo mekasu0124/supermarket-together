@@ -7,12 +7,21 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.2, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.8, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
+- `README.md`, `CHANGELOG.md`, `LICENSE` (MIT), `.gitignore`
+- `EOD_PROCESS.md` — the user's authoritative EOD spec (5 screens)
 - `src/` — see below
 - `RESUME.md` — this file
+
+## Repository (2026-12-18)
+- Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
+- Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
+- Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.8** in `pyproject.toml` + `CHANGELOG.md`.
+- Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
 `~/.meks-apps/supermarket-together/` → `.env`, `config.json`, `main.db`
