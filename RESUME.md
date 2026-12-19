@@ -8,7 +8,7 @@ Built by AI, prompted by mekasu0124.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — **v0.0.25**, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — **v0.0.26**, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — export/mirror of the product table (rewritten on every `save_products`/`add_products`)
 - `fixtures.json` — 13 fixture prices the user supplied (superseded in detail by the Furniture tab)
@@ -22,7 +22,7 @@ Built by AI, prompted by mekasu0124.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Per-repo git identity: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.25** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.26** in `pyproject.toml` + `CHANGELOG.md`.
 - Every change set: bump `pyproject.toml`, add a `CHANGELOG.md` entry, update this file if behavior/state changed, commit to `dev`, ff-merge to `main`, push both.
 
 ## Data files (outside workspace)
@@ -52,7 +52,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 
 ## Routes
 - `/` dashboard — cards (stock value, potential revenue, potential profit, stock orders, days closed, **Start day report** popup), Inventory & Finances panels, last-day sales, Needs attention
-- `/inventory` (+ `?tab=dry|dairy|soda|frozen|furniture`) — POST save, `/inventory/more-rows`, `/inventory/add`, `/inventory/truck`, `/inventory/auto`, `/inventory/keep-auto`, `/inventory/furniture`
+- `/inventory` (+ `?tab=dry|dairy|soda|frozen|furniture`) — POST save, `/inventory/more-rows`, `/inventory/add`, `/inventory/auto`, `/inventory/keep-auto`, `/inventory/furniture`
 - `/stock`, `/prices` → redirect to `/inventory`; `/prices/auto` → same as `/inventory/auto`
 - `/days` — read-only history (the EOD wizard is the only way to close a day)
 - `/yearly` — read-only year rollup
@@ -116,7 +116,7 @@ Sub-tabs (`?tab=`): **Dry Products (category basic) · Dairy Products (dairy) ·
 
 Product table (one Save): **Keep cases** (`keep_{sku}`) · **Cat** (`cat_{sku}` free text), **Type** (`storage_{sku}` dry/fridge/frozen), **Shelf** (`type_{sku}` full/half), on shelf (`shelf_`), storage count (`in_storage_`), overflow, max shelf (`cap_`), half shelf (`half_`), sell price (`sell_`); read-only base, ceiling, profit, margin, status. Buttons: Save, Auto-price all, Auto keep cases. (Free and Order columns removed v0.0.17.)
 
-**Add items** (`/inventory/add`, multiple rows, default 3, `+ add row` → `POST /inventory/more-rows`, max 15): `name_i`, `base_price_i`, `case_price_i` (blank → unit×qty), `qty_per_case_i`, `storage_i`, `shelf_type_i`. Capacity/counts not asked (they're filled in later). `sku` derived from the name (`slug_for`). Duplicate names flash and skip. After submit the page re-renders with the **"Right now — truck order"** popup open (`new_items`), inputs `cases_/floor_/storage_/overflow_` → `POST /inventory/truck` (floor becomes `max_full_shelf`, half = cap // 2).
+**Add items** (`/inventory/add`, multiple rows, default 3, `+ add row` → `POST /inventory/more-rows`, max 15): `name_i`, `base_price_i`, `case_price_i` (blank → unit×qty), `qty_per_case_i`, `storage_i`, `shelf_type_i`. Capacity/counts not asked (they're filled in later). `sku` derived from the name (`slug_for`). Duplicate names flash and skip. After submit the page re-renders with the **"Right now — truck order"** popup open (`order_lines = truck_order(new_products)`, `order_total`) — **read-only**: Item / Cases / Units / Cost. No inputs (the old `POST /inventory/truck` counts form is gone, v0.0.26).
 `+ add row` autofocuses the new row so the page doesn't jump to the top.
 
 **Furniture tab**: `furniture` table (sku, name, price, kwh, count), seeded once by `store.seed_furniture()` from `FURNITURE_SEED` (prices/kWh from the screenshots). `/inventory?tab=furniture` edits price + owned count; `POST /inventory/furniture`; total = price × count.
@@ -132,9 +132,9 @@ Product table (one Save): **Keep cases** (`keep_{sku}`) · **Cat** (`cat_{sku}` 
 
 Day 1's `other_costs` 2100 = fixtures (checkout 1000 + 2 product shelves 500 + 2 storage shelves 600).
 **Next day = day 4 = Thursday** (inflation day). A **Thursday inflation report exists for day 4** (6 basic items: pasta 1.35→1.50, water 0.89→0.99, honey 2.50→2.78, rice 1.45→1.61, salt 0.45→0.50, sugar 1.49→1.65) and the bases in `products` were updated by it. Only Honey Cereals crossed a price grid step under the old grid (3.50→4.00); that change is marked done.
-No complaints recorded for days 1–3 (all zeros). **Every one of the 19 sell prices is off-suggestion** (the $0.50 grid is gone), so closing day 4 will write 19 pending price-change rows and flip the existing done honey row (3.50→4.00) back to not completed (it becomes 3.50→4.03).
+No complaints recorded for days 1–3 (all zeros). **13 pending price-change rows are seeded at day 4 (2026-12-19):** the 6 basic items at their suggestions (2.73 / 1.97 / 4.03 / 2.86 / 0.99 / 2.91) and the 7 new sodas as `new item` (0 → 4.28 / 4.28 / 3.12 / 3.47 / 3.60 / 3.60 / 4.71). Closing day 4 rewrites the day-4 rows from `price_changes()` (v0.0.24), so anything still off-suggestion stays pending.
 
-**Products (19, source of truth = `main.db`, mirrored in `inventory.json`):**
+**Products (26 = 19 + 7 new sodas, source of truth = `main.db`, mirrored in `inventory.json`):**
 
 | sku | name | cat | type | shelf | base | case | qpc | sell | cap | half | f/s/o |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -158,7 +158,7 @@ No complaints recorded for days 1–3 (all zeros). **Every one of the 19 sell pr
 | sugar_free_soda_bottle | Sugar Free Soda Bottle | soda | r | full | 2.25 | 45.00 | 20 | 3.00 | 27 | 13 | 27/20/3 |
 | premium_soda | Premium Soda | soda | r | full | 3.00 | 60.00 | 20 | 4.00 | 27 | 13 | 27/20/3 |
 
-Categories: **basic** = 6 (pasta, water, honey, rice, salt, sugar); **dairy** = 6 (3 cheeses, 2 yogurts, milk brick); **soda** = 7 (3 packs dry, 4 bottles fridge). Display order = `PRODUCT_ORDER` (basic → dairy → milk brick → sodas in the user's order: Cola Pack, Soda Pack, Decaf Soda Pack, Soda Bottle, Cola Bottle, Sugar Free Soda Bottle, Premium Soda).
+Categories: **basic** = 6 (pasta, water, honey, rice, salt, sugar); **dairy** = 6 (3 cheeses, 2 yogurts, milk brick); **soda** = 14 (3 packs dry, 4 bottles fridge, **+ 7 new drinks dry, v0.0.26: Cold Brew Coffee, Green Tea Drink, Lemon Tea Drink, Orange Soda, Pineapple Soda, Red Tea Drink, Tropical Soda — all `max_full_shelf = None`, counts 0**). Display order = `PRODUCT_ORDER` (basic → dairy → milk brick → sodas in the user's order: Cola Pack, Soda Pack, Decaf Soda Pack, Soda Bottle, Cola Bottle, Sugar Free Soda Bottle, Premium Soda).
 `max_full_shelf` = floor of a 100%-full shelf; `max_half_shelf = cap // 2`.
 `inventory.json` mirrors the DB; `openings(4)` snapshot exists (day 4 opening).
 
@@ -202,6 +202,7 @@ A server was left running detached; its log is `/tmp/supermarket_together.log`. 
 12. Days 2 and 3 closed by the user; day 4 (Thu) inflation report entered.
 13. v0.0.24 — EOD re-evaluates every item against the suggestion, so all 19 land on the price-change list with done reset.
 14. v0.0.25 — `keep_cases` par model: truck order targets `max_full_shelf + keep_cases × qpc`, Auto keep cases from avg daily sales (2-day cover).
+15. v0.0.26 — 7 new soda drinks added (26 products); the "Right now — truck order" popup is a read-only suggestion again (1 case per new item until shelf capacity is known); 13 pending price changes.
 
 ## User preferences
 - No comments in code. No god files. Separate UI / logic / data.

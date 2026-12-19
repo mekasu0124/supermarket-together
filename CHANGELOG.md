@@ -5,6 +5,22 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.26] - 2026-12-19
+
+### Changed
+- **"Right now — truck order" popup is a suggestion again, not an input
+  screen.** Adding items re-renders the page with the popup open showing
+  Item / Cases / Units / Cost and the order total, straight from
+  `logic.truck_order(new_products)`. `POST /inventory/truck` (cases / floor /
+  storage / overflow inputs) removed.
+- New items have no `max_full_shelf` yet, so par = `keep_cases × qty_per_case`
+  = one case — each new item gets **base 1 case** and catches up on its own
+  once the shelf capacity is known.
+
+### Data
+- 13 pending price changes seeded at day 4: the 6 basic items at their
+  suggestions and the 7 new soda drinks as `new item`.
+
 ## [0.0.25] - 2026-12-19
 
 ### Added

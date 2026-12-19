@@ -174,41 +174,36 @@
 </div>
 </form>
 
-{% if new_items %}
+{% if order_lines %}
 <div class="modal open" id="truck-order">
   <a class="modal-backdrop" href="{{ url_for('main.inventory', tab=tab) }}"></a>
   <div class="modal-body">
     <a class="modal-close" href="{{ url_for('main.inventory', tab=tab) }}">&times;</a>
     <h2>Right now — truck order</h2>
-    <p class="sub">Enter the cases you had to buy and what the counts are now. A filled floor becomes the item's shelf capacity.</p>
-    <form method="post" action="{{ url_for('main.inventory_truck') }}">
-    <input type="hidden" name="tab" value="{{ tab }}">
+    <p class="sub">What the automated truck order says to buy for the items you just added. Shelf capacity is unknown until the next EOD, so each one starts at one case and catches up on its own.</p>
     <table>
       <thead>
         <tr>
           <th>Item</th>
           <th class="num">Cases</th>
-          <th class="num">Floor</th>
-          <th class="num">Storage</th>
-          <th class="num">Overflow</th>
+          <th class="num">Units</th>
+          <th class="num">Cost</th>
         </tr>
       </thead>
       <tbody>
-      {% for p in new_items %}
+      {% for l in order_lines %}
         <tr>
-          <td>{{ p.name }}</td>
-          <td><input type="number" min="0" name="cases_{{ p.sku }}" value="0"></td>
-          <td><input type="number" min="0" name="floor_{{ p.sku }}" value="0"></td>
-          <td><input type="number" min="0" name="storage_{{ p.sku }}" value="0"></td>
-          <td><input type="number" min="0" name="overflow_{{ p.sku }}" value="0"></td>
+          <td>{{ l.name }}</td>
+          <td class="num">{{ l.cases }}</td>
+          <td class="num dim">{{ l.units }}</td>
+          <td class="num">${{ '%.2f'|format(l.cost) }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
     <div class="form-inline">
-      <button class="primary" type="submit">Save counts</button>
+      <strong>Order total: ${{ '%.2f'|format(order_total) }}</strong>
     </div>
-    </form>
   </div>
 </div>
 {% endif %}

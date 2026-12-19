@@ -155,7 +155,7 @@ def _draft_indices(form):
 
 
 def _render_inventory(
-    drafts, new_items=None, tab="dry", focus_index=None, scroll=None
+    drafts, order_lines=None, tab="dry", focus_index=None, scroll=None
 ):
     pending = [c for c in store.list_price_changes(pending_first=True) if not c["done"]]
     days = store.list_days()
@@ -171,7 +171,8 @@ def _render_inventory(
             sum(f["price"] * f["count"] for f in furniture), 2
         ),
         drafts=drafts,
-        new_items=new_items or [],
+        order_lines=order_lines or [],
+        order_total=round(sum(l["cost"] for l in order_lines or []), 2),
         focus_index=focus_index,
         scroll=scroll,
         pending_changes=len(pending),
@@ -310,7 +311,7 @@ def inventory_add():
     drafts = _blank_drafts()
     for d in drafts:
         d["storage"] = TAB_DEFAULT_STORAGE.get(tab, "d")
-    return _render_inventory(drafts, new_items=new_products, tab=tab)
+    return _render_inventory(drafts, order_lines=truck_order(new_products), tab=tab)
 
 
 @bp.post("/price-changes/done")
@@ -318,43 +319,6 @@ def price_changes_done():
     n = store.mark_price_changes_done()
     flash(f"{n} price change(s) marked done", "ok")
     return redirect(url_for("main.dashboard"))
-
-
-@bp.post("/inventory/truck")
-def inventory_truck():
-    form = request.form
-    products = {p.sku: p for p in store.list_products()}
-    updated = []
-    try:
-        for key in form:
-            if not key.startswith("cases_"):
-                continue
-            sku = key[len("cases_"):]
-            p = products.get(sku)
-            if p is None:
-                continue
-            floor = int(form.get(f"floor_{sku}") or 0)
-            storage = int(form.get(f"storage_{sku}") or 0)
-            overflow = int(form.get(f"overflow_{sku}") or 0)
-            cap = floor or p.max_full_shelf
-            updated.append(
-                p.model_copy(
-                    update={
-                        "on_shelf": floor,
-                        "in_storage": storage,
-                        "overflow": overflow,
-                        "max_full_shelf": cap,
-                        "max_half_shelf": cap // 2 if cap else p.max_half_shelf,
-                    }
-                )
-            )
-    except ValueError:
-        flash("Counts must be whole numbers", "error")
-        return redirect(url_for("main.inventory"))
-    if updated:
-        store.save_products(updated)
-        flash(f"{len(updated)} item(s) updated", "ok")
-    return redirect(url_for("main.inventory", tab=_tab_arg()))
 
 
 @bp.post("/inventory/auto")
