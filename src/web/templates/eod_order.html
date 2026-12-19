@@ -8,7 +8,6 @@
 <input type="hidden" name="day_number" value="{{ next_number }}">
 <input type="hidden" name="weekday" value="{{ weekday }}">
 {% for p in counted %}
-<input type="hidden" name="cap_{{ p.sku }}" value="{{ p.max_full_shelf or '' }}">
 <input type="hidden" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}">
 <input type="hidden" name="storage_{{ p.sku }}" value="{{ p.in_storage }}">
 <input type="hidden" name="overflow_{{ p.sku }}" value="{{ p.overflow }}">
@@ -33,7 +32,6 @@
       <td class="num dim">{{ l.floor_before }} / {{ l.storage_before }} / {{ l.overflow_before }}</td>
       <td>
         <input type="number" min="0" name="cases_{{ l.sku }}" value="{{ l.cases }}">
-        <input type="hidden" name="after_cap_{{ l.sku }}" value="{{ l.cap or '' }}">
       </td>
       <td class="num">${{ '%.2f'|format(l.cost) }}</td>
       <td><input type="number" min="0" name="after_shelf_{{ l.sku }}" value="{{ l.floor_after }}"></td>

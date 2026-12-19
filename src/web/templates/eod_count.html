@@ -7,12 +7,11 @@
 <form method="post" action="{{ url_for('main.eod_order') }}">
 <input type="hidden" name="day_number" value="{{ next_number }}">
 <table>
-  <thead><tr><th>Item</th><th class="num">Max shelf</th><th class="num">On shelf</th><th class="num">In storage</th><th class="num">Overflow</th></tr></thead>
+  <thead><tr><th>Item</th><th class="num">On shelf</th><th class="num">In storage</th><th class="num">Overflow</th></tr></thead>
   <tbody>
   {% for p in products %}
     <tr>
       <td>{{ p.name }}</td>
-      <td><input type="number" min="0" name="cap_{{ p.sku }}" value="{{ p.max_full_shelf or '' }}" placeholder="new"></td>
       <td><input type="number" min="0" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}"></td>
       <td><input type="number" min="0" name="storage_{{ p.sku }}" value="{{ p.in_storage }}"></td>
       <td><input type="number" min="0" name="overflow_{{ p.sku }}" value="{{ p.overflow }}"></td>

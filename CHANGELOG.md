@@ -5,6 +5,13 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.15] - 2026-12-19
+
+### Changed
+- EOD step 1 keeps only **On shelf / In storage / Overflow** — the Max shelf
+  (capacity) column and the hidden `cap_` / `after_cap_` fields through the
+  wizard were removed; capacity is edited on the inventory page only.
+
 ## [0.0.14] - 2026-12-19
 
 ### Added

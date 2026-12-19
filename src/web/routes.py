@@ -419,24 +419,16 @@ REPORT_MONEY = [
 
 
 def _counts_from_form(form, products, prefix=""):
-    out = []
-    for p in products:
-        raw_cap = form.get(f"{prefix}cap_{p.sku}")
-        cap = p.max_full_shelf
-        if raw_cap not in (None, ""):
-            cap = int(raw_cap) or None
-        out.append(
-            p.model_copy(
-                update={
-                    "on_shelf": int(form[f"{prefix}shelf_{p.sku}"]),
-                    "in_storage": int(form[f"{prefix}storage_{p.sku}"]),
-                    "overflow": int(form.get(f"{prefix}overflow_{p.sku}") or 0),
-                    "max_full_shelf": cap,
-                    "max_half_shelf": cap // 2 if cap else p.max_half_shelf,
-                }
-            )
+    return [
+        p.model_copy(
+            update={
+                "on_shelf": int(form[f"{prefix}shelf_{p.sku}"]),
+                "in_storage": int(form[f"{prefix}storage_{p.sku}"]),
+                "overflow": int(form.get(f"{prefix}overflow_{p.sku}") or 0),
+            }
         )
-    return out
+        for p in products
+    ]
 
 
 def _order_from_form(form, products):
