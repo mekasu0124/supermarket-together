@@ -5,6 +5,10 @@
 A desktop-turned-web helper for tracking inventory and finances in the Steam game
 **Supermarket Together**. Manual entry only — no game sync, no memory reading.
 
+> **Status (2026-12-19): parked.** The app works and is fully documented, but manual
+> entry plus alt-tabbing out of the game was more work than it saved. See `RESUME.md`
+> for the exact state and what was left outstanding.
+
 ## Features
 
 - **Inventory** — one editable table: shelf / storage / overflow counts, shelf

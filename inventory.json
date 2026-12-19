@@ -13,8 +13,8 @@
             "max_half_shelf": 15,
             "keep_cases": 1,
             "on_shelf": 30,
-            "in_storage": 30,
-            "overflow": 16
+            "in_storage": 13,
+            "overflow": 0
         },
         "water_bottle": {
             "name": "Water Bottle",
@@ -29,8 +29,8 @@
             "max_half_shelf": 36,
             "keep_cases": 1,
             "on_shelf": 36,
-            "in_storage": 30,
-            "overflow": 36
+            "in_storage": 32,
+            "overflow": 0
         },
         "honey_cereals": {
             "name": "Honey Cereals",
@@ -44,9 +44,9 @@
             "max_full_shelf": 48,
             "max_half_shelf": 24,
             "keep_cases": 1,
-            "on_shelf": 48,
-            "in_storage": 20,
-            "overflow": 3
+            "on_shelf": 41,
+            "in_storage": 0,
+            "overflow": 0
         },
         "rice": {
             "name": "Rice",
@@ -61,8 +61,8 @@
             "max_half_shelf": 24,
             "keep_cases": 1,
             "on_shelf": 48,
-            "in_storage": 30,
-            "overflow": 8
+            "in_storage": 0,
+            "overflow": 0
         },
         "salt": {
             "name": "Salt",
@@ -77,8 +77,8 @@
             "max_half_shelf": 101,
             "keep_cases": 1,
             "on_shelf": 98,
-            "in_storage": 50,
-            "overflow": 98
+            "in_storage": 99,
+            "overflow": 0
         },
         "sugar": {
             "name": "Sugar",
@@ -93,8 +93,8 @@
             "max_half_shelf": 32,
             "keep_cases": 1,
             "on_shelf": 65,
-            "in_storage": 40,
-            "overflow": 38
+            "in_storage": 51,
+            "overflow": 0
         }
     },
     "dairy": {
@@ -111,8 +111,8 @@
             "max_half_shelf": 81,
             "keep_cases": 1,
             "on_shelf": 162,
-            "in_storage": 80,
-            "overflow": 54
+            "in_storage": 107,
+            "overflow": 0
         },
         "gruyere_cheese": {
             "name": "Gruyere Cheese",
@@ -127,8 +127,8 @@
             "max_half_shelf": 81,
             "keep_cases": 1,
             "on_shelf": 162,
-            "in_storage": 80,
-            "overflow": 46
+            "in_storage": 93,
+            "overflow": 0
         },
         "skimmed_cheese": {
             "name": "Skimmed Cheese",
@@ -143,8 +143,8 @@
             "max_half_shelf": 81,
             "keep_cases": 1,
             "on_shelf": 162,
-            "in_storage": 80,
-            "overflow": 53
+            "in_storage": 103,
+            "overflow": 0
         },
         "fruit_yoghurt": {
             "name": "Fruit Yogurt",
@@ -159,8 +159,8 @@
             "max_half_shelf": 14,
             "keep_cases": 1,
             "on_shelf": 28,
-            "in_storage": 25,
-            "overflow": 14
+            "in_storage": 8,
+            "overflow": 0
         },
         "vanilla_yoghurt": {
             "name": "Vanilla Yogurt",
@@ -175,8 +175,8 @@
             "max_half_shelf": 14,
             "keep_cases": 1,
             "on_shelf": 28,
-            "in_storage": 25,
-            "overflow": 18
+            "in_storage": 19,
+            "overflow": 0
         },
         "milk_brick": {
             "name": "Milk Brick",
@@ -191,8 +191,8 @@
             "max_half_shelf": 36,
             "keep_cases": 1,
             "on_shelf": 72,
-            "in_storage": 30,
-            "overflow": 21
+            "in_storage": 24,
+            "overflow": 0
         }
     },
     "soda": {
@@ -209,8 +209,8 @@
             "max_half_shelf": 33,
             "keep_cases": 1,
             "on_shelf": 66,
-            "in_storage": 30,
-            "overflow": 14
+            "in_storage": 14,
+            "overflow": 0
         },
         "soda_pack": {
             "name": "Soda Pack",
@@ -225,8 +225,8 @@
             "max_half_shelf": 33,
             "keep_cases": 1,
             "on_shelf": 66,
-            "in_storage": 30,
-            "overflow": 10
+            "in_storage": 7,
+            "overflow": 0
         },
         "decaf_soda_pack": {
             "name": "Decaf Soda Pack",
@@ -241,8 +241,8 @@
             "max_half_shelf": 33,
             "keep_cases": 1,
             "on_shelf": 66,
-            "in_storage": 30,
-            "overflow": 8
+            "in_storage": 4,
+            "overflow": 0
         },
         "soda_bottle": {
             "name": "Soda Bottle",
@@ -256,9 +256,9 @@
             "max_full_shelf": 24,
             "max_half_shelf": 12,
             "keep_cases": 1,
-            "on_shelf": 24,
-            "in_storage": 20,
-            "overflow": 1
+            "on_shelf": 11,
+            "in_storage": 0,
+            "overflow": 0
         },
         "cola_bottle": {
             "name": "Cola Bottle",
@@ -272,8 +272,8 @@
             "max_full_shelf": 27,
             "max_half_shelf": 13,
             "keep_cases": 1,
-            "on_shelf": 24,
-            "in_storage": 20,
+            "on_shelf": 18,
+            "in_storage": 0,
             "overflow": 0
         },
         "sugar_free_soda_bottle": {
@@ -288,9 +288,9 @@
             "max_full_shelf": 27,
             "max_half_shelf": 13,
             "keep_cases": 1,
-            "on_shelf": 27,
-            "in_storage": 20,
-            "overflow": 3
+            "on_shelf": 18,
+            "in_storage": 0,
+            "overflow": 0
         },
         "premium_soda": {
             "name": "Premium Soda",
@@ -304,9 +304,9 @@
             "max_full_shelf": 27,
             "max_half_shelf": 13,
             "keep_cases": 1,
-            "on_shelf": 27,
-            "in_storage": 20,
-            "overflow": 3
+            "on_shelf": 22,
+            "in_storage": 0,
+            "overflow": 0
         },
         "cold_brew_coffee": {
             "name": "Cold Brew Coffee",
@@ -320,8 +320,8 @@
             "max_full_shelf": null,
             "max_half_shelf": null,
             "keep_cases": 1,
-            "on_shelf": 0,
-            "in_storage": 0,
+            "on_shelf": 42,
+            "in_storage": 10,
             "overflow": 0
         },
         "green_tea_drink": {
@@ -336,7 +336,7 @@
             "max_full_shelf": null,
             "max_half_shelf": null,
             "keep_cases": 1,
-            "on_shelf": 0,
+            "on_shelf": 27,
             "in_storage": 0,
             "overflow": 0
         },
@@ -352,7 +352,7 @@
             "max_full_shelf": null,
             "max_half_shelf": null,
             "keep_cases": 1,
-            "on_shelf": 0,
+            "on_shelf": 45,
             "in_storage": 0,
             "overflow": 0
         },
@@ -368,7 +368,7 @@
             "max_full_shelf": null,
             "max_half_shelf": null,
             "keep_cases": 1,
-            "on_shelf": 0,
+            "on_shelf": 5,
             "in_storage": 0,
             "overflow": 0
         },
@@ -384,7 +384,7 @@
             "max_full_shelf": null,
             "max_half_shelf": null,
             "keep_cases": 1,
-            "on_shelf": 0,
+            "on_shelf": 2,
             "in_storage": 0,
             "overflow": 0
         },
@@ -400,7 +400,7 @@
             "max_full_shelf": null,
             "max_half_shelf": null,
             "keep_cases": 1,
-            "on_shelf": 0,
+            "on_shelf": 36,
             "in_storage": 0,
             "overflow": 0
         },
@@ -416,7 +416,7 @@
             "max_full_shelf": null,
             "max_half_shelf": null,
             "keep_cases": 1,
-            "on_shelf": 0,
+            "on_shelf": 5,
             "in_storage": 0,
             "overflow": 0
         }
