@@ -9,7 +9,8 @@
 
 {% if inflation_day %}
 <div class="flash warn notice">
-  <span><strong>{{ inflation_label }} surge pricing</strong> — base prices went up at 08:00 and return to normal after the day. Recheck the base prices in game and reprice before opening.</span>
+  <span><strong>{{ inflation_label }} inflation day</strong> — base prices went up at 08:00 and never come back down. Enter the new base the game shows for every item, then reprice.</span>
+  <a class="btn" href="{{ url_for('main.report_new') }}">Enter new bases</a>
 </div>
 {% endif %}
 
@@ -31,7 +32,7 @@
     <a class="modal-close" href="#">&times;</a>
     <h2>Start day report — price changes</h2>
     {% if inflation_day %}
-    <p class="warn"><strong>{{ inflation_label }} surge pricing</strong> — base prices rose at 08:00 and come back down after the day. Reprice in game after setting the new bases.</p>
+    <p class="warn"><strong>{{ inflation_label }} inflation day</strong> — base prices rose at 08:00 and never come back down. Reprice in game after setting the new bases.</p>
     {% endif %}
     {% if changes %}
     <table>

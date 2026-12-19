@@ -753,7 +753,6 @@ def eod_confirm():
     return redirect(url_for("main.dashboard"))
 
 
-REPORT_DEFAULT_ENTRIES = 6
 
 
 def _report_row(form, i):
@@ -772,7 +771,7 @@ def _report_row_indices(form):
 
 
 def _default_report_rows(products):
-    return [{"sku": p.sku, "new": ""} for p in products[:REPORT_DEFAULT_ENTRIES]]
+    return [{"sku": p.sku, "new": ""} for p in products]
 
 
 def _render_report_form(rows, tab=None, focus_index=None, products=None):
@@ -812,34 +811,10 @@ def reports():
         for it in rep["items"]:
             p = prods.get(it["sku"])
             it["name"] = p.name if p else it["sku"]
-            it["base_now"] = p.base_price if p else it["new_base"]
             it["new_sell"] = price_for(it["new_base"])
-            it["sell_now"] = price_for(it["base_now"])
-        rep["inverted"] = all(
-            abs(it["base_now"] - it["old_base"]) < 1e-9 for it in rep["items"]
-        )
     return render_template(
         "reports.html", reports=reps, weekdays=WEEKDAYS
     )
-
-
-@bp.post("/reports/<int:report_id>/revert")
-def report_revert(report_id):
-    prods = {p.sku: p for p in store.list_products()}
-    rep = next(
-        (r for r in store.list_inflation_reports() if r["id"] == report_id), None
-    )
-    if rep is None:
-        flash("No such report", "error")
-        return redirect(url_for("main.reports"))
-    updated = [
-        prods[it["sku"]].model_copy(update={"base_price": it["old_base"]})
-        for it in rep["items"]
-        if it["sku"] in prods
-    ]
-    store.save_products(updated)
-    flash(f"{len(updated)} base price(s) back to normal", "ok")
-    return redirect(url_for("main.reports"))
 
 
 @bp.get("/reports/new")

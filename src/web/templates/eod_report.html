@@ -5,7 +5,8 @@
 <p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). From the manager's office red button. Check the base prices first — they only change when the game changes them.</p>
 {% if weekday == 3 %}
 <div class="flash warn notice">
-  <span><strong>Thursday surge pricing</strong> — base prices rose at 08:00 and return to normal after the day. Update every base that moved.</span>
+  <span><strong>Thursday inflation day</strong> — base prices rose at 08:00 and never come back down. Update every base that moved.</span>
+  <a class="btn" href="{{ url_for('main.report_new') }}">Inflation report</a>
 </div>
 {% endif %}
 

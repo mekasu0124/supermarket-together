@@ -5,6 +5,23 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.29] - 2026-12-19
+
+### Fixed
+- **Inflation is cumulative, not a surge.** v0.0.28 assumed Thursday base prices
+  came back down and added a Revert — wrong. Bases stay at the inflated values
+  and each Thursday stacks on the last. Revert route/button and the `Base now`
+  column removed; banner copy back to "never come back down".
+
+### Changed
+- **The Thursday report asks for every item.** `/reports/new` now defaults to
+  the whole catalogue (26 rows; category tabs basic 6 / dairy 6 / soda 14)
+  instead of the six basic items. Inflation banners on the dashboard, inventory
+  page and EOD step 5 link straight to it.
+
+### Data
+- The 6 basic bases restored to the inflated values; 26 pending price changes.
+
 ## [0.0.28] - 2026-12-19
 
 ### Fixed

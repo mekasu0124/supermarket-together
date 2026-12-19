@@ -8,7 +8,7 @@ Built by AI, prompted by mekasu0124.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — **v0.0.28**, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — **v0.0.29**, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — export/mirror of the product table (rewritten on every `save_products`/`add_products`)
 - `fixtures.json` — 13 fixture prices the user supplied (superseded in detail by the Furniture tab)
@@ -22,7 +22,7 @@ Built by AI, prompted by mekasu0124.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Per-repo git identity: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.28** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.29** in `pyproject.toml` + `CHANGELOG.md`.
 - Every change set: bump `pyproject.toml`, add a `CHANGELOG.md` entry, update this file if behavior/state changed, commit to `dev`, ff-merge to `main`, push both.
 
 ## Data files (outside workspace)
@@ -57,13 +57,13 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 - `/days` — read-only history (the EOD wizard is the only way to close a day)
 - `/yearly` — read-only year rollup
 - `/eod` → `/eod/board` → `/eod/order` → `/eod/after` → `/eod/report` → `/eod/confirm` (5-step wizard)
-- `/reports` (list + **Revert bases** button), `/reports/new`, `/reports/save`, `POST /reports/<id>/revert`
+- `/reports` (read-only list), `/reports/new` (all products), `/reports/save`
 - `/price-changes/done` — **applies** every pending change to `products.sell_price`, then marks the rows done (v0.0.27)
 
 ## Game facts learned (do not re-derive)
 - Currency $. Store hours 08:00–22:30. 1 real sec = 1 game minute (~14m30s per day).
 - **Every Thursday at 08:00** base prices inflate; user must reprice. `logic.is_inflation_day(n) = n % 7 == 4` (day 1 = Mon → 4, 11, 18…). Amount per tier `U(0.05,0.15)+U(0.04,0.08) = day/40`, rounded 2dp; a growing prefix of the 55 tiers inflates ~3-4 tiers/week, all 55 from day 109 (week 16). Selling prices do NOT auto-update.
-- **The surge is TEMPORARY (corrected 2026-12-19):** the Thursday base prices return to the pre-surge values after the day ends (confirmed in game — Friday's bases were the originals again). `inflation_items.old_base` is the revert value. The app copy used to say "never come back down" — that was wrong. HUD shows balance, franchise level, time, weekday, player level.
+- **Inflation is CUMULATIVE (settled 2026-12-19, v0.0.29):** each Thursday's rise stacks on the last and never comes back down (dev-confirmed known issue, no fix shipped). v0.0.28 briefly assumed it was a temporary surge and reverted the bases — that was wrong and was undone in v0.0.29. **Every Thursday the app must ask the player for the new base of every item.** HUD shows balance, franchise level, time, weekday, player level.
 - Customer complaint rule: **price ≥ 2× base** = chance of not buying. Ceiling = 2× base − $0.01.
 - Shelf counters: red = on shelf, green = in storage, yellow = overflow (boxes on floor).
 - Manager's board has two overflow columns: **found too expensive** and **not found** (previous day).
@@ -110,7 +110,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 - **New report** (`/reports/new`, `report_new.html`): category tab buttons (`action=tab:<cat>`), default 6 rows = the six basic items, each with an item select `rsku_{i}`, read-only current base, and inflated base input `rnew_{i}`; **+ new entry** (`action=add`) appends a row without resetting the form and autofocuses it; rows on other tabs ride along as hidden inputs. `POST /reports/save`.
 - On save: for every row whose base differs → `inflation_reports` + `inflation_items` rows, `products.base_price` updated, and a `price_changes` row when `price_for(new_base) != sell_price` (reason `thu inflation base X → Y`, done=0) → dashboard widget + inventory banner pick it up.
 - Tables: `inflation_reports(id, day_number, date)`, `inflation_items(report_id, sku, old_base, new_base)`.
-- **Revert** (`POST /reports/<id>/revert`, button on `/reports`): sets each item's `base_price` back to `old_base`. The page shows `Base now` per item and says "Bases are back to normal" once reverted.
+- `/reports/new` defaults to **every product** (all 26) with category tabs (basic 6 / dairy 6 / soda 14) so the Thursday pass covers the whole catalogue. Inflation banners on the dashboard, inventory and EOD step 5 link to it.
 - `day_number` recorded = last closed day + 1.
 
 ## Inventory page (merged Stock + Prices)
@@ -133,7 +133,7 @@ Product table (one Save): **Keep cases** (`keep_{sku}`) · **Cat** (`cat_{sku}` 
 | 3 | Wed | 639.00 | 2336.35 | 1619.35 | 717.00 | 55 |
 
 Day 1's `other_costs` 2100 = fixtures (checkout 1000 + 2 product shelves 500 + 2 storage shelves 600).
-**Days 1–3 are closed; day 4 (Thu) is NOT yet closed in the app** — the game is already on **Friday** and the surge has ended, so the 6 basic bases were reverted to `inflation_items.old_base` (pasta 1.35, water 0.89, honey 2.50, rice 1.45, salt 0.45, sugar 1.49). The day-4 inflation report (`inflation_reports` id 1) is kept as history and shows "Bases are back to normal".
+**Days 1–3 are closed; day 4 (Thu) is NOT yet closed in the app** — the game is already on **Friday**. The 6 basic bases stay at the inflated values (pasta 1.50, water 0.99, honey 2.78, rice 1.61, salt 0.50, sugar 1.65) because inflation is cumulative. Report id 1 (day 4) records 1.35→1.50 etc.
 No complaints recorded for days 1–3 (all zeros). **26 pending price-change rows at day 4:** the 7 new drinks (`new item`, `products.priced = 0`, never set in game) + the 19 items whose `sell_price` ≠ `price_for(base)` (6 basics after the revert, 6 dairy, 7 old sodas). The pending list is **derived** by `routes._pending_changes()` so it cannot go stale; `POST /price-changes/done` applies the new prices to `products.sell_price` and sets `priced = True`.
 
 **Products (26 = 19 + 7 new sodas, source of truth = `main.db`, mirrored in `inventory.json`):**
@@ -206,7 +206,8 @@ A server was left running detached; its log is `/tmp/supermarket_together.log`. 
 14. v0.0.25 — `keep_cases` par model: truck order targets `max_full_shelf + keep_cases × qpc`, Auto keep cases from avg daily sales (2-day cover).
 15. v0.0.26 — 7 new soda drinks added (26 products); the "Right now — truck order" popup is a read-only suggestion again (1 case per new item until shelf capacity is known).
 16. v0.0.27 — pending price changes are derived from the products and "Mark done" applies them to `sell_price` (19 pending at day 4).
-17. v0.0.28 — Thursday surge is temporary: `products.priced` flag, report **Revert** button, the 6 basic bases back to `old_base`, 7 new drinks on the list (`new item`) → 26 pending.
+17. v0.0.28 — `products.priced` flag so a brand-new item stays on the price-change list until its price is applied (kept in v0.0.29).
+18. v0.0.29 — inflation is cumulative: revert removed, bases back at the inflated values, Thursday report asks for every item.
 
 ## User preferences
 - No comments in code. No god files. Separate UI / logic / data.

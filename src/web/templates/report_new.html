@@ -2,7 +2,7 @@
 {% block title %}New inflation report{% endblock %}
 {% block body %}
 <h1>New inflation report</h1>
-<p class="sub">Record the inflated base prices. Everything else — ceiling, sell price, the price-changes list — is computed for you.</p>
+<p class="sub">Every Thursday the game raises base prices and they never come back down. Enter the new base the game shows for each item — ceiling, sell price and the price-changes list are computed for you.</p>
 
 <form method="post" action="{{ url_for('main.report_new_step') }}">
 <input type="hidden" name="tab" value="{{ tab }}">
