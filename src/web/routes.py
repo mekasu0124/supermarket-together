@@ -23,6 +23,35 @@ from ..paths import load_config
 bp = Blueprint("main", __name__)
 
 
+def _pending_changes(products):
+    latest = {}
+    for c in store.list_price_changes():
+        if c["done"]:
+            continue
+        cur = latest.get(c["sku"])
+        if cur is None or c["day_number"] > cur["day_number"]:
+            latest[c["sku"]] = c
+    out = []
+    for p in products:
+        target = price_for(p.base_price)
+        if abs(target - p.sell_price) < 1e-9:
+            continue
+        row = latest.get(p.sku)
+        out.append(
+            row
+            if row and abs(row["new_price"] - target) < 1e-9
+            else {
+                "day_number": 0,
+                "sku": p.sku,
+                "old_price": p.sell_price,
+                "new_price": target,
+                "reason": "suggested price",
+                "done": False,
+            }
+        )
+    return out
+
+
 @bp.get("/")
 def dashboard():
     products = store.list_products()
@@ -42,9 +71,7 @@ def dashboard():
     stock = stock_value(products)
     revenue = expected_revenue(products)
     orders = store.list_orders()
-    changes = [
-        c for c in store.list_price_changes(pending_first=True) if not c["done"]
-    ]
+    changes = _pending_changes(products)
 
     capacity = sum(p.max_full_shelf or 0 for p in products)
     on_shelf = sum(p.on_shelf for p in products)
@@ -157,7 +184,7 @@ def _draft_indices(form):
 def _render_inventory(
     drafts, order_lines=None, tab="dry", focus_index=None, scroll=None
 ):
-    pending = [c for c in store.list_price_changes(pending_first=True) if not c["done"]]
+    pending = _pending_changes(store.list_products())
     days = store.list_days()
     next_number = max((d.day_number for d in days), default=0) + 1
     furniture = store.list_furniture() if tab == "furniture" else []
@@ -316,8 +343,17 @@ def inventory_add():
 
 @bp.post("/price-changes/done")
 def price_changes_done():
+    products = {p.sku: p for p in store.list_products()}
+    changes = _pending_changes(list(products.values()))
+    updated = [
+        products[c["sku"]].model_copy(update={"sell_price": c["new_price"]})
+        for c in changes
+        if c["sku"] in products
+    ]
+    if updated:
+        store.save_products(updated)
     n = store.mark_price_changes_done()
-    flash(f"{n} price change(s) marked done", "ok")
+    flash(f"{len(updated)} price(s) applied, {n} marked done", "ok")
     return redirect(url_for("main.dashboard"))
 
 

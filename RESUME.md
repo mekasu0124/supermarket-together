@@ -8,7 +8,7 @@ Built by AI, prompted by mekasu0124.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — **v0.0.26**, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — **v0.0.27**, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — export/mirror of the product table (rewritten on every `save_products`/`add_products`)
 - `fixtures.json` — 13 fixture prices the user supplied (superseded in detail by the Furniture tab)
@@ -22,7 +22,7 @@ Built by AI, prompted by mekasu0124.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Per-repo git identity: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.26** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.27** in `pyproject.toml` + `CHANGELOG.md`.
 - Every change set: bump `pyproject.toml`, add a `CHANGELOG.md` entry, update this file if behavior/state changed, commit to `dev`, ff-merge to `main`, push both.
 
 ## Data files (outside workspace)
@@ -58,7 +58,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 - `/yearly` — read-only year rollup
 - `/eod` → `/eod/board` → `/eod/order` → `/eod/after` → `/eod/report` → `/eod/confirm` (5-step wizard)
 - `/reports` (read-only list), `/reports/new`, `/reports/save`
-- `/price-changes/done` — mark all pending price changes done
+- `/price-changes/done` — **applies** every pending change to `products.sell_price`, then marks the rows done (v0.0.27)
 
 ## Game facts learned (do not re-derive)
 - Currency $. Store hours 08:00–22:30. 1 real sec = 1 game minute (~14m30s per day).
@@ -132,7 +132,7 @@ Product table (one Save): **Keep cases** (`keep_{sku}`) · **Cat** (`cat_{sku}` 
 
 Day 1's `other_costs` 2100 = fixtures (checkout 1000 + 2 product shelves 500 + 2 storage shelves 600).
 **Next day = day 4 = Thursday** (inflation day). A **Thursday inflation report exists for day 4** (6 basic items: pasta 1.35→1.50, water 0.89→0.99, honey 2.50→2.78, rice 1.45→1.61, salt 0.45→0.50, sugar 1.49→1.65) and the bases in `products` were updated by it. Only Honey Cereals crossed a price grid step under the old grid (3.50→4.00); that change is marked done.
-No complaints recorded for days 1–3 (all zeros). **13 pending price-change rows are seeded at day 4 (2026-12-19):** the 6 basic items at their suggestions (2.73 / 1.97 / 4.03 / 2.86 / 0.99 / 2.91) and the 7 new sodas as `new item` (0 → 4.28 / 4.28 / 3.12 / 3.47 / 3.60 / 3.60 / 4.71). Closing day 4 rewrites the day-4 rows from `price_changes()` (v0.0.24), so anything still off-suggestion stays pending.
+No complaints recorded for days 1–3 (all zeros). **19 pending price-change rows at day 4:** every item whose `sell_price` ≠ `price_for(base)` — the 6 basics, 6 dairy and 7 old sodas (the 7 new drinks are already at their suggestion). The pending list is **derived** by `routes._pending_changes()` so it cannot go stale; `POST /price-changes/done` applies the new prices to `products.sell_price`.
 
 **Products (26 = 19 + 7 new sodas, source of truth = `main.db`, mirrored in `inventory.json`):**
 
@@ -202,7 +202,8 @@ A server was left running detached; its log is `/tmp/supermarket_together.log`. 
 12. Days 2 and 3 closed by the user; day 4 (Thu) inflation report entered.
 13. v0.0.24 — EOD re-evaluates every item against the suggestion, so all 19 land on the price-change list with done reset.
 14. v0.0.25 — `keep_cases` par model: truck order targets `max_full_shelf + keep_cases × qpc`, Auto keep cases from avg daily sales (2-day cover).
-15. v0.0.26 — 7 new soda drinks added (26 products); the "Right now — truck order" popup is a read-only suggestion again (1 case per new item until shelf capacity is known); 13 pending price changes.
+15. v0.0.26 — 7 new soda drinks added (26 products); the "Right now — truck order" popup is a read-only suggestion again (1 case per new item until shelf capacity is known).
+16. v0.0.27 — pending price changes are derived from the products and "Mark done" applies them to `sell_price` (19 pending at day 4).
 
 ## User preferences
 - No comments in code. No god files. Separate UI / logic / data.

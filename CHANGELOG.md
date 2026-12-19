@@ -5,6 +5,20 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.27] - 2026-12-19
+
+### Fixed
+- **"Mark done" now actually resets the prices.** It applies every pending
+  price change to `products.sell_price` (and re-exports `inventory.json`)
+  before marking the rows done — previously it only flipped `done` and left
+  the sell prices untouched.
+- **The pending list can no longer be emptied while prices are still wrong.**
+  `routes._pending_changes(products)` builds the list from the products
+  themselves (`sell_price` ≠ `price_for(base_price)`), using the stored
+  row for the `Why` text when it still matches, so a "Mark done" press (or a
+  missed seed) can't hide an item.
+- Restored the 19 pending day-4 rows (the 6 basics, 6 dairy, 7 old sodas).
+
 ## [0.0.26] - 2026-12-19
 
 ### Changed
