@@ -83,6 +83,7 @@ def truck_order(products: list[Product]) -> list[dict]:
                 "floor_after": after.on_shelf,
                 "storage_after": after.in_storage,
                 "overflow_after": after.overflow,
+                "cap": p.max_full_shelf,
             }
         )
     return lines

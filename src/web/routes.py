@@ -182,13 +182,6 @@ def inventory_add():
             case_price = float(form.get(f"case_price_{i}") or 0) or round(
                 base_price * qty_per_case, 2
             )
-            max_full = int(form.get(f"max_full_shelf_{i}") or 0) or None
-            max_half = int(form.get(f"max_half_shelf_{i}") or 0) or (
-                max_full // 2 if max_full else None
-            )
-            on_shelf = int(form.get(f"on_shelf_{i}") or 0)
-            in_storage = int(form.get(f"in_storage_{i}") or 0)
-            overflow = int(form.get(f"overflow_{i}") or 0)
         except ValueError:
             flash(f"Numbers for {name} must be numbers", "error")
             continue
@@ -203,11 +196,6 @@ def inventory_add():
                 case_price=case_price,
                 qty_per_case=qty_per_case,
                 sell_price=price_for(base_price),
-                max_full_shelf=max_full,
-                max_half_shelf=max_half,
-                on_shelf=on_shelf,
-                in_storage=in_storage,
-                overflow=overflow,
             )
         )
 
@@ -334,16 +322,24 @@ REPORT_MONEY = [
 
 
 def _counts_from_form(form, products, prefix=""):
-    return [
-        p.model_copy(
-            update={
-                "on_shelf": int(form[f"{prefix}shelf_{p.sku}"]),
-                "in_storage": int(form[f"{prefix}storage_{p.sku}"]),
-                "overflow": int(form.get(f"{prefix}overflow_{p.sku}") or 0),
-            }
+    out = []
+    for p in products:
+        raw_cap = form.get(f"{prefix}cap_{p.sku}")
+        cap = p.max_full_shelf
+        if raw_cap not in (None, ""):
+            cap = int(raw_cap) or None
+        out.append(
+            p.model_copy(
+                update={
+                    "on_shelf": int(form[f"{prefix}shelf_{p.sku}"]),
+                    "in_storage": int(form[f"{prefix}storage_{p.sku}"]),
+                    "overflow": int(form.get(f"{prefix}overflow_{p.sku}") or 0),
+                    "max_full_shelf": cap,
+                    "max_half_shelf": cap // 2 if cap else p.max_half_shelf,
+                }
+            )
         )
-        for p in products
-    ]
+    return out
 
 
 def _order_from_form(form, products):

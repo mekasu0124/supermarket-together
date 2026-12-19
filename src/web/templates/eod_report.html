@@ -8,11 +8,13 @@
 <input type="hidden" name="day_number" value="{{ next_number }}">
 <input type="hidden" name="weekday" value="{{ weekday }}">
 {% for p in counted %}
+<input type="hidden" name="cap_{{ p.sku }}" value="{{ p.max_full_shelf or '' }}">
 <input type="hidden" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}">
 <input type="hidden" name="storage_{{ p.sku }}" value="{{ p.in_storage }}">
 <input type="hidden" name="overflow_{{ p.sku }}" value="{{ p.overflow }}">
 {% endfor %}
 {% for p in after %}
+<input type="hidden" name="after_cap_{{ p.sku }}" value="{{ p.max_full_shelf or '' }}">
 <input type="hidden" name="after_shelf_{{ p.sku }}" value="{{ p.on_shelf }}">
 <input type="hidden" name="after_storage_{{ p.sku }}" value="{{ p.in_storage }}">
 <input type="hidden" name="after_overflow_{{ p.sku }}" value="{{ p.overflow }}">

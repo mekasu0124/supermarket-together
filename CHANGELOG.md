@@ -5,6 +5,20 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.9] - 2026-12-18
+
+### Added
+- **Max shelf** column on EOD step 1 so shelf capacity (and half = half of
+  full) is recorded for items added since the last close.
+
+### Changed
+- Add-items form now takes only **item name, price/unit, price/case and
+  qty/case** — capacity and counts aren't known until the next EOD, so they
+  default to unknown/zero and get filled in at the next close.
+- Truck-order popup shows "—" for the after counts of items whose capacity is
+  still unknown, with a note that they get one case each until the next EOD.
+- Shelf capacity is now carried through the EOD wizard with the counts.
+
 ## [0.0.8] - 2026-12-18
 
 ### Added

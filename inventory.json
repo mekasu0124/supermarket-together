@@ -10,8 +10,8 @@
             "max_full_shelf": 30,
             "max_half_shelf": 15,
             "on_shelf": 30,
-            "in_storage": 30,
-            "overflow": 2
+            "in_storage": 12,
+            "overflow": 0
         },
         "water_bottle": {
             "name": "Water Bottle",
@@ -23,8 +23,8 @@
             "max_full_shelf": 72,
             "max_half_shelf": 36,
             "on_shelf": 72,
-            "in_storage": 30,
-            "overflow": 19
+            "in_storage": 12,
+            "overflow": 0
         },
         "honey_cereals": {
             "name": "Honey Cereals",
@@ -36,8 +36,8 @@
             "max_full_shelf": 48,
             "max_half_shelf": 24,
             "on_shelf": 48,
-            "in_storage": 20,
-            "overflow": 9
+            "in_storage": 12,
+            "overflow": 0
         },
         "rice": {
             "name": "Rice",
@@ -49,8 +49,8 @@
             "max_full_shelf": 48,
             "max_half_shelf": 24,
             "on_shelf": 48,
-            "in_storage": 30,
-            "overflow": 10
+            "in_storage": 12,
+            "overflow": 0
         },
         "salt": {
             "name": "Salt",
@@ -62,8 +62,8 @@
             "max_full_shelf": 203,
             "max_half_shelf": 101,
             "on_shelf": 203,
-            "in_storage": 50,
-            "overflow": 19
+            "in_storage": 12,
+            "overflow": 0
         },
         "sugar": {
             "name": "Sugar",
@@ -75,8 +75,8 @@
             "max_full_shelf": 65,
             "max_half_shelf": 32,
             "on_shelf": 65,
-            "in_storage": 40,
-            "overflow": 20
+            "in_storage": 12,
+            "overflow": 0
         },
         "coca_cola": {
             "name": "Coca Cola",
@@ -85,24 +85,11 @@
             "case_price": 14.4,
             "qty_per_case": 12,
             "sell_price": 2.0,
-            "max_full_shelf": 36,
-            "max_half_shelf": 18,
-            "on_shelf": 0,
-            "in_storage": 0,
+            "max_full_shelf": 24,
+            "max_half_shelf": 12,
+            "on_shelf": 24,
+            "in_storage": 12,
             "overflow": 0
-        },
-        "potato_chips": {
-            "name": "Potato Chips",
-            "storage": "d",
-            "base_price": 2.5,
-            "case_price": 50.0,
-            "qty_per_case": 20,
-            "sell_price": 3.5,
-            "max_full_shelf": 60,
-            "max_half_shelf": 30,
-            "on_shelf": 10,
-            "in_storage": 25,
-            "overflow": 4
         }
     }
 }
