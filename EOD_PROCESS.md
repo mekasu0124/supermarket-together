@@ -1,6 +1,6 @@
 # End of Day - Report -- Process Steps
 
-Five screens in the app: `/eod` → `/eod/order` → `/eod/board` → `/eod/prices` → `/eod/report` (confirm closes the day).
+Five screens in the app: `/eod` → `/eod/board` → `/eod/order` → `/eod/after` → `/eod/report` (confirm closes the day).
 
 ## Screen 1 - Replenishment  (`/eod`)
 
@@ -19,7 +19,16 @@ Five screens in the app: `/eod` → `/eod/order` → `/eod/board` → `/eod/pric
 |Salt|203|19|0|
 |Sugar|65|20|0|
 
-## Screen 2 - Truck Order + Restock Counts  (`/eod/order`)
+## Screen 2 - Board Complaints  (`/eod/board`)
+
+The manager's board has two columns that can overflow:
+`found too expensive the previous day` and `not found the previous day`.
+Enter, per item, how many customers complained of each.
+
+- **not found** = the item sold out
+- **too expensive** = the price was too high
+
+## Screen 3 - Truck Order  (`/eod/order`)
 
 > The truck order auto generates based off of the data from Screen 1.3
 > 1. 100% shelf capacity on all items
@@ -38,7 +47,7 @@ Sugar = 1 case(s)
 
 (Cases are editable on the screen — e.g. Water Bottle from 72/0/0 computes 1, was ordered as 2.)
 
-Then, on the right side of the same screen, update the inventory after refilling:
+## Screen 4 - Inventory After Truck Order  (`/eod/after`)
 
 1. Proceed with filling shelves to 100% capacity
 2. Update inventory
@@ -52,23 +61,18 @@ Then, on the right side of the same screen, update the inventory after refilling
 |Salt         |203 |50  |19  |
 |Sugar        |65  |40  |20  |
 
-## Screen 3 - Board Complaints  (`/eod/board`)
+## Screen 5 - Rest of Report  (`/eod/report`)
 
-The manager's board has two columns that can overflow:
-`found too expensive the previous day` and `not found the previous day`.
-Enter, per item, how many customers complained of each.
-
-- **not found** = the item sold out
-- **too expensive** = the price was too high
-
-## Screen 4 - Price Check  (`/eod/prices`)
+Price check is a section at the top of this screen.
+### Price check
 
 Base price and ceiling (2× base − $0.01) only change when the game changes them
-(Thursday inflation). Confirm the base price the game shows for each item; the
-**Suggested** column is what the pricing rule says the sell price should be.
-Reprice in game with the pricing gun to match.
+(Thursday inflation, marked with a banner). Confirm the base price the game shows
+for each item; the **Suggested** column is what the pricing rule says the sell
+price should be. Reprice in game with the pricing gun to match.
 
-## Screen 5 - Rest of Report  (`/eod/report`)
+### Report
+
 
 THIS DATA IS ONLY OBTAINABLE FROM CLICKING THE RED BUTTON IN THE MANAGERS OFFICE. THIS OFFICIALLY RESETS THE DAY. YES YOU CAN CLICK THIS BUTTON FIRST AND OBTAIN THIS DATA FIRST AND THEN DO REPLENISHMENT AT THE BEGINNING OF THE DAY -> WE'RE NOT DOING THAT!!!
 
@@ -86,7 +90,7 @@ THIS DATA IS ONLY OBTAINABLE FROM CLICKING THE RED BUTTON IN THE MANAGERS OFFICE
 |other costs|-$2100|
 |Day Balance|-$2775.40|
 
-`not found products` / `too expensive products` totals are summed from Screen 3.
+`not found products` / `too expensive products` totals are summed from Screen 2.
 Day Balance is computed: income − (robber loss + bought products + rent + electricity + wages + other costs).
 
 ## After closing — Start Day Report

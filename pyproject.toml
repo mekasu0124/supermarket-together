@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "supermarket-together"
-version = "0.0.15"
+version = "0.0.16"
 description = "Inventory and financials manager for Supermarket Together"
 requires-python = ">=3.12"
 authors = [

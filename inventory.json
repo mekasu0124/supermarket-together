@@ -11,7 +11,7 @@
             "max_half_shelf": 15,
             "on_shelf": 30,
             "in_storage": 30,
-            "overflow": 2
+            "overflow": 23
         },
         "water_bottle": {
             "name": "Water Bottle",
@@ -24,7 +24,7 @@
             "max_half_shelf": 36,
             "on_shelf": 72,
             "in_storage": 30,
-            "overflow": 19
+            "overflow": 5
         },
         "honey_cereals": {
             "name": "Honey Cereals",
@@ -37,7 +37,7 @@
             "max_half_shelf": 24,
             "on_shelf": 48,
             "in_storage": 20,
-            "overflow": 9
+            "overflow": 16
         },
         "rice": {
             "name": "Rice",
@@ -50,7 +50,7 @@
             "max_half_shelf": 24,
             "on_shelf": 48,
             "in_storage": 30,
-            "overflow": 10
+            "overflow": 19
         },
         "salt": {
             "name": "Salt",
@@ -63,7 +63,7 @@
             "max_half_shelf": 101,
             "on_shelf": 203,
             "in_storage": 50,
-            "overflow": 19
+            "overflow": 6
         },
         "sugar": {
             "name": "Sugar",
@@ -76,7 +76,7 @@
             "max_half_shelf": 32,
             "on_shelf": 65,
             "in_storage": 40,
-            "overflow": 20
+            "overflow": 6
         },
         "milk_brick": {
             "name": "Milk Brick",
@@ -89,7 +89,7 @@
             "max_half_shelf": 36,
             "on_shelf": 72,
             "in_storage": 30,
-            "overflow": 18
+            "overflow": 29
         }
     },
     "dairy": {
@@ -104,7 +104,7 @@
             "max_half_shelf": 81,
             "on_shelf": 162,
             "in_storage": 80,
-            "overflow": 78
+            "overflow": 66
         },
         "gruyere_cheese": {
             "name": "Gruyere Cheese",
@@ -117,7 +117,7 @@
             "max_half_shelf": 81,
             "on_shelf": 162,
             "in_storage": 80,
-            "overflow": 78
+            "overflow": 59
         },
         "skimmed_cheese": {
             "name": "Skimmed Cheese",
@@ -130,7 +130,7 @@
             "max_half_shelf": 81,
             "on_shelf": 162,
             "in_storage": 80,
-            "overflow": 78
+            "overflow": 63
         },
         "fruit_yoghurt": {
             "name": "Fruit Yogurt",
@@ -143,7 +143,7 @@
             "max_half_shelf": 14,
             "on_shelf": 28,
             "in_storage": 25,
-            "overflow": 22
+            "overflow": 23
         },
         "vanilla_yoghurt": {
             "name": "Vanilla Yogurt",
@@ -156,7 +156,7 @@
             "max_half_shelf": 14,
             "on_shelf": 28,
             "in_storage": 25,
-            "overflow": 22
+            "overflow": 2
         }
     }
 }

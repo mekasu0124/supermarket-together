@@ -7,7 +7,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.15, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.16, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
@@ -20,7 +20,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.15** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.16** in `pyproject.toml` + `CHANGELOG.md`.
 - Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
@@ -82,35 +82,16 @@ Current products (source of truth = `main.db`; `inventory.json` mirrors it) — 
 - Day-1 prices are already saved in DB + JSON; user still had to set them in-game with the pricing gun.
 
 ## EOD workflow (agreed with user, implemented)
-**User's spec lives in `./EOD_PROCESS.md` (authoritative, rewritten 2026-12-18 to match the 4-screen flow; franchise rows dropped). Four screens (rebuilt 2026-12-18):**
+**User's spec lives in `./EOD_PROCESS.md` (authoritative). Five screens in the real in-game order (reordered 2026-12-19, v0.0.16):**
 
-1. `GET /eod` → `eod_count.html` — replenishment counts: floor / storage / overflow per SKU only (the Max shelf column + cap_ hidden fields were removed in v0.0.15; capacity is edited on /inventory) + **weekday select** (Mon..Sun, prefilled = last day's weekday + 1; from the game HUD). → `POST /eod/order`
-2. `POST /eod/order` → `eod_order.html` — truck order: auto-suggested cases + editable `after_*` counts. → `POST /eod/board`
-3. `POST /eod/board` → `eod_board.html` — **board complaints**: two side-by-side lists (`.split`), **Not found** and **Too expensive**, each listing every product in PRODUCT_ORDER with a qty input → `POST /eod/prices`
-4. `POST /eod/prices` → `eod_prices.html` (NEW 2026-12-18) — **price check**: per item `base_{sku}` input (prefilled from DB; base + ceiling are immutable otherwise), read-only ceiling, sell now, suggested (`price_for(base)`), status. → `POST /eod/report`
-5. `POST /eod/report` → `eod_report.html` — the remaining report fields from the red button (customers, times_robbed, filthiness + 6 money fields; not_found/too_expensive are now summed from screen 3). Carries bases through as hidden fields. → `POST /eod/confirm`
-6. `POST /eod/confirm` — saves `day_counts` (step-1 counts + base/sell price snapshot), `not_found` + `too_expensive` tables, `orders`, day row (with `weekday`, totals summed from the complaint tables), `products` ← after counts **with the checked base prices**, `openings` for day N+1, and `price_changes` = `base_price_changes(old, bases)` + `price_changes(after, complaints)`.
+1. `GET /eod` → `eod_count.html` — replenishment counts (floor / storage / overflow) + weekday select. → `POST /eod/board`
+2. `POST /eod/board` → `eod_board.html` — customer complaints: per-item **not found** / **too expensive**. → `POST /eod/order`
+3. `POST /eod/order` → `eod_order.html` — auto truck order (suggested cases, editable, cost column). → `POST /eod/after`
+4. `POST /eod/after` → `eod_after.html` — **inventory after truck order**: after_shelf_/after_storage_/after_overflow_ prefilled from `logic.settle(counted, cases)`, editable. → `POST /eod/report`
+5. `POST /eod/report` → `eod_report.html` — price check section (base inputs + suggested + status, Thursday banner) on top, then the report fields (customers, times_robbed, filthiness + 6 money fields). → `POST /eod/confirm`
+6. `POST /eod/confirm` — saves `day_counts`, `not_found`/`too_expensive`, `orders`, day row, `products` ← after counts with checked bases, `openings` N+1, `price_changes`.
 
-**Base price is immutable outside the game:** the `/inventory` page shows base price and ceiling read-only (no `base_*` inputs); base only changes via the EOD price-check screen. The Add-item form still takes a base for a new product. `logic.base_price_changes(products, bases)` emits a price change when a base moved AND `price_for(new_base) != sell_price`, reason `base X → Y`. `logic.price_status(p)` shared by `/inventory` and the price-check screen.
-
-**Thursday inflation alert (v0.0.14):** dashboard + inventory banner when the next day to open is a Thursday; Start Day Report popup repeats it; EOD step 4 price-check warns when the day being closed was a Thursday (`weekday == 3`). The actual price-change rows come from entering the new base prices in EOD step 4 (`base_price_changes`).
-
-**Start Day Report (dashboard card + `:target` popup, no JS):** dashboard shows a clickable card "Start day report — N price changes" (pending count). Popup lists Item / From / To / Why / Done, ordered pending-first then newest day first (`store.list_price_changes(pending_first=True)`), with a Mark done button (`POST /price-changes/done`). Adding new items also creates price changes (reason "new item", old — → suggested sell) and shows a notice banner on `/inventory` with Go to list (dashboard popup) and Mark done buttons.
-
-**Dashboard re-imagined 2026-12-18** (user: summary only, no per-item table — details live on `/stock` and `/prices`):
-- header: last closed day + weekday, next day ready to open
-- 6 cards: stock value, potential revenue, potential profit, stock orders, days closed, Start day report (clickable)
-- `.split` 2-col: **Inventory** (units in store, on shelves x/capacity + %, in storage, overflow, sold out items, overpriced items; header links to /stock) and **Finances** (last day income/costs/balance, customers, all-time income/costs/balance; header links to /days)
-- `.split` 2-col: **Last closed day sales** (units sold total + top 3 sellers) and **Needs attention** (sold out / under 1 case in storage / overpriced per item, plus ONE aggregated overflow row; header links to /prices)
-- `f1_cost()` helper deleted (unused).
-Price rule in `logic.price_change(p, not_found, too_expensive)`:
-- `too_expensive > 0` → step **down** one $0.50 grid step (min $0.50)
-- `not_found > 0` → step **up** one grid step, capped at `logic.grid_ceiling(base)` = floor((2·base−0.01)/$0.50)·$0.50
-- both > 0 → conflict → no change
-- reason string stored e.g. "5 not found" / "3 too expensive"
-Suggestion only — does NOT write `products.sell_price` (user sets prices in game with the pricing gun, then on `/prices`).
-User also said: consistently sold out → *increase the truck order somehow* (not implemented; ask before doing).
-Future: the "Last Year/Quarter/Month/Week, same weekday price vs sales" windows are NOT built yet (user agreed on same-weekday lookbacks: 7/28/28-ish… confirmed "we can do that").
+`_wizard_state(form, products)` returns next_number/weekday/counted/complaints/order and adds `after` only when the `after_shelf_*` keys are present (steps 1–3 don't have them). `eod_prices.html` deleted.
 
 **Truck-order formula (`logic.py`), verified against all 6 of the user's doc rows:**
 - `cases_needed(p) = ceil(max(0, (cap + qpc) − total) / qpc)`, `total = on_shelf + in_storage + overflow`

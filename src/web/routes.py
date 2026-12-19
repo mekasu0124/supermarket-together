@@ -13,6 +13,7 @@ from ..logic import (
     price_changes,
     price_for,
     price_status,
+    settle,
     stock_value,
     truck_order,
     year_for,
@@ -457,13 +458,16 @@ def _complaints_from_form(form, products):
 
 
 def _wizard_state(form, products):
-    return {
+    state = {
         "next_number": int(form["day_number"]),
         "weekday": int(form.get("weekday") or 0),
         "counted": _counts_from_form(form, products),
-        "after": _counts_from_form(form, products, prefix="after_"),
+        "complaints": _complaints_from_form(form, products),
         "order": _order_from_form(form, products),
     }
+    if products and f"after_shelf_{products[0].sku}" in form:
+        state["after"] = _counts_from_form(form, products, prefix="after_")
+    return state
 
 
 @bp.get("/eod")
@@ -480,8 +484,8 @@ def eod():
     )
 
 
-@bp.post("/eod/order")
-def eod_order():
+@bp.post("/eod/board")
+def eod_board():
     products = store.list_products()
     try:
         counted = _counts_from_form(request.form, products)
@@ -491,20 +495,18 @@ def eod_order():
         flash("Counts must be whole numbers", "error")
         return redirect(url_for("main.eod"))
 
-    lines = truck_order(counted)
     return render_template(
-        "eod_order.html",
-        lines=lines,
+        "eod_board.html",
+        products=products,
         counted=counted,
         next_number=next_number,
         weekday=weekday,
         weekdays=WEEKDAYS,
-        total_cost=round(sum(l["cost"] for l in lines), 2),
     )
 
 
-@bp.post("/eod/board")
-def eod_board():
+@bp.post("/eod/order")
+def eod_order():
     products = store.list_products()
     try:
         state = _wizard_state(request.form, products)
@@ -512,8 +514,42 @@ def eod_board():
         flash("Counts must be whole numbers", "error")
         return redirect(url_for("main.eod"))
 
+    lines = truck_order(state["counted"])
     return render_template(
-        "eod_board.html", products=products, weekdays=WEEKDAYS, **state
+        "eod_order.html",
+        lines=lines,
+        weekdays=WEEKDAYS,
+        total_cost=round(sum(l["cost"] for l in lines), 2),
+        **state,
+    )
+
+
+@bp.post("/eod/after")
+def eod_after():
+    products = store.list_products()
+    try:
+        state = _wizard_state(request.form, products)
+    except (KeyError, ValueError):
+        flash("Counts must be whole numbers", "error")
+        return redirect(url_for("main.eod"))
+
+    cases = {l["sku"]: l["cases"] for l in state["order"]}
+    lines = []
+    for p in state["counted"]:
+        c = cases.get(p.sku, 0)
+        after = settle(p, c)
+        lines.append(
+            {
+                "sku": p.sku,
+                "name": p.name,
+                "cases": c,
+                "floor_after": after.on_shelf,
+                "storage_after": after.in_storage,
+                "overflow_after": after.overflow,
+            }
+        )
+    return render_template(
+        "eod_after.html", lines=lines, weekdays=WEEKDAYS, **state
     )
 
 
@@ -523,14 +559,13 @@ def _bases_from_form(form, products):
     }
 
 
-@bp.post("/eod/prices")
-def eod_prices():
+@bp.post("/eod/report")
+def eod_report():
     products = store.list_products()
     try:
         state = _wizard_state(request.form, products)
-        complaints = _complaints_from_form(request.form, products)
     except (KeyError, ValueError):
-        flash("Complaints must be whole numbers", "error")
+        flash("Counts must be whole numbers", "error")
         return redirect(url_for("main.eod"))
 
     rows = [
@@ -538,29 +573,8 @@ def eod_prices():
         for p in products
     ]
     return render_template(
-        "eod_prices.html",
-        rows=rows,
-        complaints=complaints,
-        weekdays=WEEKDAYS,
-        **state,
-    )
-
-
-@bp.post("/eod/report")
-def eod_report():
-    products = store.list_products()
-    try:
-        state = _wizard_state(request.form, products)
-        complaints = _complaints_from_form(request.form, products)
-        bases = _bases_from_form(request.form, products)
-    except (KeyError, ValueError):
-        flash("Prices and complaints must be numbers", "error")
-        return redirect(url_for("main.eod"))
-
-    return render_template(
         "eod_report.html",
-        complaints=complaints,
-        bases=bases,
+        rows=rows,
         int_fields=REPORT_INTS,
         money_fields=REPORT_MONEY,
         weekdays=WEEKDAYS,
@@ -573,7 +587,7 @@ def eod_confirm():
     products = store.list_products()
     try:
         state = _wizard_state(request.form, products)
-        complaints = _complaints_from_form(request.form, products)
+        complaints = state["complaints"]
         bases = _bases_from_form(request.form, products)
         report = {name: int(request.form.get(name) or 0) for name, _ in REPORT_INTS}
         money = {

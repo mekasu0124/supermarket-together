@@ -5,6 +5,19 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.16] - 2026-12-19
+
+### Changed
+- EOD wizard reordered to the real in-game sequence (five screens):
+  1. replenishment counts (`/eod`) → 2. board complaints (`/eod/board`) →
+  3. truck order (`/eod/order`) → 4. **inventory after truck order**
+  (`/eod/after`, new screen with the post-restock counts) → 5. rest of report
+  (`/eod/report`).
+- Price check is now a section at the top of the report screen (its own
+  `/eod/prices` screen is gone).
+- The truck-order screen no longer carries the after-restock counts; it only
+  lists the suggested cases/cost.
+
 ## [0.0.15] - 2026-12-19
 
 ### Changed

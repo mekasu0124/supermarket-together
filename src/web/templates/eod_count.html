@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}End of day{% endblock %}
 {% block body %}
-<h1>End of day — step 1: replenishment</h1>
+<h1>End of day — step 1: replenishment counts</h1>
 <p class="sub">Day {{ next_number }}. Pull all stock from storage, refill the shelves to 100%, and log the counts before the truck order.</p>
 
-<form method="post" action="{{ url_for('main.eod_order') }}">
+<form method="post" action="{{ url_for('main.eod_board') }}">
 <input type="hidden" name="day_number" value="{{ next_number }}">
 <table>
   <thead><tr><th>Item</th><th class="num">On shelf</th><th class="num">In storage</th><th class="num">Overflow</th></tr></thead>
@@ -26,7 +26,7 @@
     <option value="{{ loop.index0 }}" {{ 'selected' if loop.index0 == weekday }}>{{ w }}</option>
     {% endfor %}
   </select>
-  <button class="primary" type="submit">Next → truck order</button>
+  <button class="primary" type="submit">Next → customer complaints</button>
 </div>
 </form>
 {% endblock %}

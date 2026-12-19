@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Counts after order{% endblock %}
+{% block body %}
+<h1>End of day — step 4: inventory after truck order</h1>
+<p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). After the truck arrives, fill the shelves and enter the counts.</p>
+
+<form method="post" action="{{ url_for('main.eod_report') }}">
+<input type="hidden" name="day_number" value="{{ next_number }}">
+<input type="hidden" name="weekday" value="{{ weekday }}">
+{% for p in counted %}
+<input type="hidden" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}">
+<input type="hidden" name="storage_{{ p.sku }}" value="{{ p.in_storage }}">
+<input type="hidden" name="overflow_{{ p.sku }}" value="{{ p.overflow }}">
+{% endfor %}
+{% for sku, c in complaints.items() %}
+<input type="hidden" name="not_found_{{ sku }}" value="{{ c[0] }}">
+<input type="hidden" name="too_expensive_{{ sku }}" value="{{ c[1] }}">
+{% endfor %}
+{% for l in order %}
+<input type="hidden" name="cases_{{ l.sku }}" value="{{ l.cases }}">
+{% endfor %}
+
+<table>
+  <thead>
+    <tr>
+      <th>Item</th>
+      <th class="num">Cases</th>
+      <th class="num">Floor</th>
+      <th class="num">Storage</th>
+      <th class="num">Overflow</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for l in lines %}
+    <tr>
+      <td>{{ l.name }}</td>
+      <td class="num dim">{{ l.cases }}</td>
+      <td><input type="number" min="0" name="after_shelf_{{ l.sku }}" value="{{ l.floor_after }}"></td>
+      <td><input type="number" min="0" name="after_storage_{{ l.sku }}" value="{{ l.storage_after }}"></td>
+      <td><input type="number" min="0" name="after_overflow_{{ l.sku }}" value="{{ l.overflow_after }}"></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="form-inline">
+  <button class="primary" type="submit">Next → rest of report</button>
+</div>
+</form>
+{% endblock %}

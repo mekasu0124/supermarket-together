@@ -1,16 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Truck order{% endblock %}
 {% block body %}
-<h1>End of day — step 2: truck order</h1>
-<p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). Suggested cases fill every shelf and leave one case in storage. Then enter the counts after restocking.</p>
+<h1>End of day — step 3: truck order</h1>
+<p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). Place the order in game, then continue.</p>
 
-<form method="post" action="{{ url_for('main.eod_board') }}">
+<form method="post" action="{{ url_for('main.eod_after') }}">
 <input type="hidden" name="day_number" value="{{ next_number }}">
 <input type="hidden" name="weekday" value="{{ weekday }}">
 {% for p in counted %}
 <input type="hidden" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}">
 <input type="hidden" name="storage_{{ p.sku }}" value="{{ p.in_storage }}">
 <input type="hidden" name="overflow_{{ p.sku }}" value="{{ p.overflow }}">
+{% endfor %}
+{% for sku, c in complaints.items() %}
+<input type="hidden" name="not_found_{{ sku }}" value="{{ c[0] }}">
+<input type="hidden" name="too_expensive_{{ sku }}" value="{{ c[1] }}">
 {% endfor %}
 
 <table>
@@ -20,9 +24,6 @@
       <th class="num">Counted (f/s/o)</th>
       <th class="num">Cases</th>
       <th class="num">Cost</th>
-      <th class="num">Floor after</th>
-      <th class="num">Storage after</th>
-      <th class="num">Overflow after</th>
     </tr>
   </thead>
   <tbody>
@@ -34,9 +35,6 @@
         <input type="number" min="0" name="cases_{{ l.sku }}" value="{{ l.cases }}">
       </td>
       <td class="num">${{ '%.2f'|format(l.cost) }}</td>
-      <td><input type="number" min="0" name="after_shelf_{{ l.sku }}" value="{{ l.floor_after }}"></td>
-      <td><input type="number" min="0" name="after_storage_{{ l.sku }}" value="{{ l.storage_after }}"></td>
-      <td><input type="number" min="0" name="after_overflow_{{ l.sku }}" value="{{ l.overflow_after }}"></td>
     </tr>
   {% endfor %}
   </tbody>
@@ -44,7 +42,7 @@
 
 <div class="form-inline">
   <strong>Order total: ${{ '%.2f'|format(total_cost) }}</strong>
-  <button class="primary" type="submit">Next → board complaints</button>
+  <button class="primary" type="submit">Next → counts after order</button>
 </div>
 </form>
 {% endblock %}

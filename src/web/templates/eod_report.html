@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% block title %}End of day report{% endblock %}
 {% block body %}
-<h1>End of day — step 5: report</h1>
-<p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). From the manager's office red button.</p>
+<h1>End of day — step 5: rest of report</h1>
+<p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). From the manager's office red button. Check the base prices first — they only change when the game changes them.</p>
+{% if weekday == 3 %}
+<div class="flash warn notice">
+  <span><strong>Thursday inflation day</strong> — base prices rose at 08:00 and never come back down. Update every base that moved.</span>
+</div>
+{% endif %}
 
 <form method="post" action="{{ url_for('main.eod_confirm') }}">
 <input type="hidden" name="day_number" value="{{ next_number }}">
@@ -24,10 +29,35 @@
 <input type="hidden" name="not_found_{{ sku }}" value="{{ c[0] }}">
 <input type="hidden" name="too_expensive_{{ sku }}" value="{{ c[1] }}">
 {% endfor %}
-{% for sku, base in bases.items() %}
-<input type="hidden" name="base_{{ sku }}" value="{{ base }}">
-{% endfor %}
 
+<h2>Price check</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Item</th>
+      <th class="num">Base (game)</th>
+      <th class="num">Ceiling</th>
+      <th class="num">Sell now</th>
+      <th class="num">Suggested</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    {% set p = row.p %}
+    <tr>
+      <td>{{ p.name }}</td>
+      <td><input type="number" step="0.01" min="0" name="base_{{ p.sku }}" value="{{ '%.2f'|format(p.base_price) }}"></td>
+      <td class="num dim">{{ '%.2f'|format(p.ceiling) }}</td>
+      <td class="num">${{ '%.2f'|format(p.sell_price) }}</td>
+      <td class="num {{ 'ok' if row.suggested == p.sell_price else 'warn' }}">${{ '%.2f'|format(row.suggested) }}</td>
+      <td class="{{ 'bad' if row.status == 'TOO HIGH' else ('warn' if row.status == 'OFF MARK' else 'ok') }}">{{ row.status }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2 style="margin-top: 28px">Report</h2>
 <table>
   <thead><tr><th>Description</th><th class="num">Count</th></tr></thead>
   <tbody>

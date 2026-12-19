@@ -1,24 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Board complaints{% endblock %}
 {% block body %}
-<h1>End of day — step 3: customer complaints</h1>
+<h1>End of day — step 2: customer complaints</h1>
 <p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). From the two columns on the manager's board: what customers could not find and what they found too expensive.</p>
 
-<form method="post" action="{{ url_for('main.eod_prices') }}">
+<form method="post" action="{{ url_for('main.eod_order') }}">
 <input type="hidden" name="day_number" value="{{ next_number }}">
 <input type="hidden" name="weekday" value="{{ weekday }}">
 {% for p in counted %}
 <input type="hidden" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}">
 <input type="hidden" name="storage_{{ p.sku }}" value="{{ p.in_storage }}">
 <input type="hidden" name="overflow_{{ p.sku }}" value="{{ p.overflow }}">
-{% endfor %}
-{% for p in after %}
-<input type="hidden" name="after_shelf_{{ p.sku }}" value="{{ p.on_shelf }}">
-<input type="hidden" name="after_storage_{{ p.sku }}" value="{{ p.in_storage }}">
-<input type="hidden" name="after_overflow_{{ p.sku }}" value="{{ p.overflow }}">
-{% endfor %}
-{% for l in order %}
-<input type="hidden" name="cases_{{ l.sku }}" value="{{ l.cases }}">
 {% endfor %}
 
 <div class="split">
@@ -54,7 +46,7 @@
 </div>
 
 <div class="form-inline">
-  <button class="primary" type="submit">Next → price check</button>
+  <button class="primary" type="submit">Next → truck order</button>
 </div>
 </form>
 {% endblock %}
