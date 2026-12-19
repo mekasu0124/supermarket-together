@@ -134,35 +134,43 @@ Product table (one Save): **Keep cases** (`keep_{sku}`) · **Cat** (`cat_{sku}` 
 
 Day 1's `other_costs` 2100 = fixtures (checkout 1000 + 2 product shelves 500 + 2 storage shelves 600).
 **Days 1–3 are closed; day 4 (Thu) is NOT yet closed in the app** — the game is already on **Friday**. The 6 basic bases stay at the inflated values (pasta 1.50, water 0.99, honey 2.78, rice 1.61, salt 0.50, sugar 1.65) because inflation is cumulative. Report id 1 (day 4) records 1.35→1.50 etc.
-No complaints recorded for days 1–3 (all zeros). **26 pending price-change rows at day 4:** the 7 new drinks (`new item`, `products.priced = 0`, never set in game) + the 19 items whose `sell_price` ≠ `price_for(base)` (6 basics after the revert, 6 dairy, 7 old sodas). The pending list is **derived** by `routes._pending_changes()` so it cannot go stale; `POST /price-changes/done` applies the new prices to `products.sell_price` and sets `priced = True`.
+No complaints recorded for days 1–3 (all zeros). **All prices are set (2026-12-19):** the 26 pending rows were applied — every `sell_price` now equals `price_for(base)`, every product is `priced`, `price_changes` is 52 rows all `done = 1`, and the dashboard reads 0 pending. The pending list is **derived** by `routes._pending_changes()` so it cannot go stale; `POST /price-changes/done` applies the new prices to `products.sell_price` and sets `priced = True`.
 
 **Products (26 = 19 + 7 new sodas, source of truth = `main.db`, mirrored in `inventory.json`):**
 
 | sku | name | cat | type | shelf | base | case | qpc | sell | cap | half | f/s/o |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| pasta_penne | Pasta Penne | basic | d | full | 1.50 | 40.50 | 30 | 2.50 | 30 | 15 | 30/30/16 |
-| water_bottle | Water Bottle | basic | d | **half** | 0.99 | 26.70 | 30 | 1.50 | 72 | 36 | 36/30/36 |
-| honey_cereals | Honey Cereals | basic | d | full | 2.78 | 50.00 | 20 | 3.50 | 48 | 24 | 48/20/3 |
-| rice | Rice | basic | d | full | 1.61 | 43.50 | 30 | 2.50 | 48 | 24 | 48/30/8 |
-| salt | Salt | basic | d | **half** | 0.50 | 22.50 | 50 | 0.50 | 203 | 101 | 98/50/98 |
-| sugar | Sugar | basic | d | full | 1.65 | 59.60 | 40 | 2.50 | 65 | 32 | 65/40/38 |
-| emmental_cheese | Emmental Cheese | dairy | r | full | 1.83 | 146.40 | 80 | 3.00 | 162 | 81 | 162/80/54 |
-| gruyere_cheese | Gruyere Cheese | dairy | r | full | 2.25 | 180.00 | 80 | 3.00 | 162 | 81 | 162/80/46 |
-| skimmed_cheese | Skimmed Cheese | dairy | r | full | 2.35 | 188.00 | 80 | 3.50 | 162 | 81 | 162/80/53 |
-| fruit_yoghurt | Fruit Yogurt | dairy | r | full | 2.60 | 65.00 | 25 | 3.50 | 28 | 14 | 28/25/14 |
-| vanilla_yoghurt | Vanilla Yogurt | dairy | r | full | 3.95 | 98.75 | 25 | 5.50 | 28 | 14 | 28/25/18 |
-| milk_brick | Milk Brick | dairy | d | full | 0.91 | 27.30 | 30 | 1.50 | 72 | 36 | 72/30/21 |
-| cola_pack | Cola Pack | soda | d | full | 1.80 | 54.00 | 30 | 3.00 | 66 | 33 | 66/30/14 |
-| soda_pack | Soda Pack | soda | d | full | 2.10 | 63.00 | 30 | 3.00 | 66 | 33 | 66/30/10 |
-| decaf_soda_pack | Decaf Soda Pack | soda | d | full | 4.00 | 120.00 | 30 | 5.50 | 66 | 33 | 66/30/8 |
-| soda_bottle | Soda Bottle | soda | r | full | 1.50 | 30.00 | 20 | 2.50 | 24 | 12 | 24/20/1 |
-| cola_bottle | Cola Bottle | soda | r | full | 1.80 | 36.00 | 20 | 3.00 | 27 | 13 | 24/20/0 |
-| sugar_free_soda_bottle | Sugar Free Soda Bottle | soda | r | full | 2.25 | 45.00 | 20 | 3.00 | 27 | 13 | 27/20/3 |
-| premium_soda | Premium Soda | soda | r | full | 3.00 | 60.00 | 20 | 4.00 | 27 | 13 | 27/20/3 |
+| pasta_penne | Pasta Penne | basic | d | full | 1.50 | 40.50 | 30 | 2.73 | 30 | 15 | 30/30/16 |
+| water_bottle | Water Bottle | basic | d | **half** | 0.99 | 26.70 | 30 | 1.97 | 72 | 36 | 36/30/36 |
+| honey_cereals | Honey Cereals | basic | d | full | 2.78 | 50.00 | 20 | 4.03 | 48 | 24 | 48/20/3 |
+| rice | Rice | basic | d | full | 1.61 | 43.50 | 30 | 2.86 | 48 | 24 | 48/30/8 |
+| salt | Salt | basic | d | **half** | 0.50 | 22.50 | 50 | 0.99 | 203 | 101 | 98/50/98 |
+| sugar | Sugar | basic | d | full | 1.65 | 59.60 | 40 | 2.91 | 65 | 32 | 65/40/38 |
+| emmental_cheese | Emmental Cheese | dairy | r | full | 1.83 | 146.40 | 80 | 3.10 | 162 | 81 | 162/80/54 |
+| gruyere_cheese | Gruyere Cheese | dairy | r | full | 2.25 | 180.00 | 80 | 3.47 | 162 | 81 | 162/80/46 |
+| skimmed_cheese | Skimmed Cheese | dairy | r | full | 2.35 | 188.00 | 80 | 3.54 | 162 | 81 | 162/80/53 |
+| fruit_yoghurt | Fruit Yogurt | dairy | r | full | 2.60 | 65.00 | 25 | 3.77 | 28 | 14 | 28/25/14 |
+| vanilla_yoghurt | Vanilla Yogurt | dairy | r | full | 3.95 | 98.75 | 25 | 5.73 | 28 | 14 | 28/25/18 |
+| milk_brick | Milk Brick | dairy | d | full | 0.91 | 27.30 | 30 | 1.81 | 72 | 36 | 72/30/21 |
+| cola_pack | Cola Pack | soda | d | full | 1.80 | 54.00 | 30 | 3.07 | 66 | 33 | 66/30/14 |
+| soda_pack | Soda Pack | soda | d | full | 2.10 | 63.00 | 30 | 3.35 | 66 | 33 | 66/30/10 |
+| decaf_soda_pack | Decaf Soda Pack | soda | d | full | 4.00 | 120.00 | 30 | 5.80 | 66 | 33 | 66/30/8 |
+| soda_bottle | Soda Bottle | soda | r | full | 1.50 | 30.00 | 20 | 2.73 | 24 | 12 | 24/20/1 |
+| cola_bottle | Cola Bottle | soda | r | full | 1.80 | 36.00 | 20 | 3.07 | 27 | 13 | 24/20/0 |
+| sugar_free_soda_bottle | Sugar Free Soda Bottle | soda | r | full | 2.25 | 45.00 | 20 | 3.47 | 27 | 13 | 27/20/3 |
+| premium_soda | Premium Soda | soda | r | full | 3.00 | 60.00 | 20 | 4.35 | 27 | 13 | 27/20/3 |
+| cold_brew_coffee | Cold Brew Coffee | soda | d | full | 2.95 | 177.00 | 60 | 4.28 | — | — | 0/0/0 |
+| green_tea_drink | Green Tea Drink | soda | d | full | 2.95 | 118.00 | 40 | 4.28 | — | — | 0/0/0 |
+| lemon_tea_drink | Lemon Tea Drink | soda | d | full | 1.85 | 111.00 | 60 | 3.12 | — | — | 0/0/0 |
+| orange_soda | Orange Soda | soda | d | full | 2.25 | 45.00 | 20 | 3.47 | — | — | 0/0/0 |
+| pineapple_soda | Pineapple Soda | soda | d | full | 2.45 | 49.00 | 20 | 3.60 | — | — | 0/0/0 |
+| red_tea_drink | Red Tea Drink | soda | d | full | 2.45 | 122.50 | 50 | 3.60 | — | — | 0/0/0 |
+| tropical_soda | Tropical Soda | soda | d | full | 3.25 | 65.00 | 20 | 4.71 | — | — | 0/0/0 |
+
 
 Categories: **basic** = 6 (pasta, water, honey, rice, salt, sugar); **dairy** = 6 (3 cheeses, 2 yogurts, milk brick); **soda** = 14 (3 packs dry, 4 bottles fridge, **+ 7 new drinks dry, v0.0.26: Cold Brew Coffee, Green Tea Drink, Lemon Tea Drink, Orange Soda, Pineapple Soda, Red Tea Drink, Tropical Soda — all `max_full_shelf = None`, counts 0**). Display order = `PRODUCT_ORDER` (basic → dairy → milk brick → sodas in the user's order: Cola Pack, Soda Pack, Decaf Soda Pack, Soda Bottle, Cola Bottle, Sugar Free Soda Bottle, Premium Soda).
 `max_full_shelf` = floor of a 100%-full shelf; `max_half_shelf = cap // 2`.
-`inventory.json` mirrors the DB; `openings(4)` snapshot exists (day 4 opening).
+`inventory.json` mirrors the DB (re-exported after the price reset); `openings(4)` snapshot exists (day 4 opening).
 
 **Furniture owned (Furniture tab):** Checkout (Right) 1 · Storage Shelf 2 · Product Shelf 2 · Product Shelf (Half) 1 · Double Fridge 2 — everything else 0 (user should verify; also a cashier was hired 2026-12-19).
 
