@@ -112,7 +112,7 @@
       <td><input type="number" step="0.01" min="0" name="sell_{{ p.sku }}" value="{{ '%.2f'|format(p.sell_price) }}"></td>
       <td class="num">{{ '%.2f'|format(p.unit_profit) }}</td>
       <td class="num">{{ row.margin }}%</td>
-      <td class="{{ 'bad' if row.status == 'TOO HIGH' else ('warn' if row.status == 'OFF MARK' else 'ok') }}">{{ row.status }}</td>
+      <td class="{{ 'bad' if row.status == 'TOO HIGH' else 'ok' }}">{{ row.status }}</td>
     </tr>
   {% else %}
     <tr><td colspan="15" class="dim">Nothing in this category yet.</td></tr>

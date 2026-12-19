@@ -51,7 +51,7 @@
       <td class="num dim">{{ '%.2f'|format(p.ceiling) }}</td>
       <td class="num">${{ '%.2f'|format(p.sell_price) }}</td>
       <td class="num {{ 'ok' if row.suggested == p.sell_price else 'warn' }}">${{ '%.2f'|format(row.suggested) }}</td>
-      <td class="{{ 'bad' if row.status == 'TOO HIGH' else ('warn' if row.status == 'OFF MARK' else 'ok') }}">{{ row.status }}</td>
+      <td class="{{ 'bad' if row.status == 'TOO HIGH' else 'ok' }}">{{ row.status }}</td>
     </tr>
   {% endfor %}
   </tbody>

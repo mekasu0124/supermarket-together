@@ -7,7 +7,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.22, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.23, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
@@ -20,7 +20,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.22** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.23** in `pyproject.toml` + `CHANGELOG.md`.
 - Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
@@ -76,7 +76,10 @@ Current products (source of truth = `main.db`; `inventory.json` mirrors it) — 
 
 ## Pricing rule implemented (user's spec)
 - Cheap (≤$1.00 base) → 100% markup; expensive (≥$2.50) → 45%; linear between.
-- Capped at 2× base − 0.01; snapped **down** to the $0.50 grid (min $0.50).
+- Capped at 2× base − 0.01; rounded to cents. **$0.50 grid removed 2026-12-19
+  (v0.0.23, user has a cashier now)** — `price_for` returns the exact target.
+- `OFF MARK` status removed (only OK / TOO HIGH). Complaint adjustment still
+  steps $0.50 (`logic.ADJUST`).
 - Status column: `OK` / `OFF MARK` (amber, not on grid) / `TOO HIGH` (red, ≥2×).
 - User considered and did NOT accept raising Honey Cereals to $4.50 (still $3.50).
 - Day-1 prices are already saved in DB + JSON; user still had to set them in-game with the pricing gun.

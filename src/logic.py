@@ -1,10 +1,8 @@
-import math
-
 from .models import Product
 
 CHEAP = 1.00
 EXPENSIVE = 2.50
-STEP = 0.50
+ADJUST = 0.50
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 INFLATION_WEEKDAY = 3
 
@@ -13,8 +11,8 @@ def is_inflation_day(day_number: int) -> bool:
     return day_number % 7 == 4
 
 
-def grid_ceiling(base_price: float) -> float:
-    return max(math.floor((base_price * 2 - 0.01) / STEP) * STEP, STEP)
+def ceiling_for(base_price: float) -> float:
+    return round(base_price * 2 - 0.01, 2)
 
 
 def markup_for(base_price: float) -> float:
@@ -27,14 +25,9 @@ def markup_for(base_price: float) -> float:
 
 
 def price_for(base_price: float) -> float:
-    ceiling = base_price * 2 - 0.01
+    ceiling = ceiling_for(base_price)
     target = min(base_price * (1 + markup_for(base_price)), ceiling)
-    price = math.floor(target / STEP) * STEP
-    return round(max(price, STEP), 2)
-
-
-def on_mark(price: float) -> bool:
-    return abs(price * 2 - round(price * 2)) < 1e-6
+    return round(max(target, 0.01), 2)
 
 
 def stock_value(products: list[Product]) -> float:
@@ -95,10 +88,10 @@ def price_change(
     if not_found and too_expensive:
         return None
     if too_expensive:
-        new = max(STEP, round(p.sell_price - STEP, 2))
+        new = max(0.01, round(p.sell_price - ADJUST, 2))
         reason = f"{too_expensive} too expensive"
     elif not_found:
-        new = min(grid_ceiling(p.base_price), round(p.sell_price + STEP, 2))
+        new = min(ceiling_for(p.base_price), round(p.sell_price + ADJUST, 2))
         reason = f"{not_found} not found"
     else:
         return None
@@ -149,6 +142,4 @@ def base_price_changes(
 
 
 def price_status(p: Product) -> str:
-    if p.overpriced:
-        return "TOO HIGH"
-    return "OFF MARK" if not on_mark(p.sell_price) else "OK"
+    return "TOO HIGH" if p.overpriced else "OK"

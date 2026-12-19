@@ -5,6 +5,18 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.23] - 2026-12-19
+
+### Changed
+- **$0.50 grid rule removed.** `price_for(base)` is now the exact target
+  (base × (1 + markup), capped at 2×base − $0.01), rounded to cents — no
+  snapping down to the grid.
+- The `OFF MARK` status is gone (`price_status` is now `OK` / `TOO HIGH`);
+  `logic.on_mark()`, `logic.grid_ceiling()`, `logic.STEP` removed
+  (`ceiling_for()` added).
+- Complaint-based adjustment still steps by $0.50 (`logic.ADJUST`), now with no
+  grid cap — capped only by the 2× ceiling.
+
 ## [0.0.22] - 2026-12-19
 
 ### Added
