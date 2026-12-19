@@ -100,18 +100,24 @@ def dashboard():
 
 
 TABS = (
-    ("dry", "Dry Products", "d"),
-    ("dairy", "Dairy Products", "r"),
-    ("frozen", "Frozen Products", "f"),
+    ("dry", "Dry Products", "basic"),
+    ("dairy", "Dairy Products", "dairy"),
+    ("soda", "Soda Products", "soda"),
+    ("frozen", "Frozen Products", "frozen"),
     ("furniture", "Furniture", None),
 )
-TAB_STORAGE = {key: storage for key, _, storage in TABS}
+TAB_CATEGORY = {key: cat for key, _, cat in TABS}
+TAB_DEFAULT_STORAGE = {"dry": "d", "dairy": "r", "soda": "d", "frozen": "f"}
 
 
-def _inventory_rows(storage=None):
+def _inventory_rows(tab=None):
+    category = TAB_CATEGORY.get(tab)
     rows = []
     for p in store.list_products():
-        if storage and p.storage != storage:
+        if tab == "frozen":
+            if p.storage != "f":
+                continue
+        elif category and p.category != category:
             continue
         rows.append(
             {
@@ -154,13 +160,12 @@ def _render_inventory(
     pending = [c for c in store.list_price_changes(pending_first=True) if not c["done"]]
     days = store.list_days()
     next_number = max((d.day_number for d in days), default=0) + 1
-    storage = TAB_STORAGE.get(tab)
     furniture = store.list_furniture() if tab == "furniture" else []
     return render_template(
         "inventory.html",
         tabs=TABS,
         tab=tab,
-        rows=_inventory_rows(storage),
+        rows=_inventory_rows(tab),
         furniture=furniture,
         furniture_total=round(
             sum(f["price"] * f["count"] for f in furniture), 2
@@ -181,7 +186,7 @@ def _blank_drafts(count: int = ADD_ROW_DEFAULT):
 
 def _tab_arg(default="dry"):
     tab = request.args.get("tab") or request.form.get("tab") or default
-    return tab if tab in TAB_STORAGE else default
+    return tab if tab in TAB_CATEGORY else default
 
 
 @bp.get("/inventory")
@@ -192,10 +197,8 @@ def inventory():
         count = ADD_ROW_DEFAULT
     tab = _tab_arg()
     drafts = _blank_drafts(max(1, min(count, ADD_ROW_MAX)))
-    storage = TAB_STORAGE.get(tab)
     for d in drafts:
-        if storage:
-            d["storage"] = storage
+        d["storage"] = TAB_DEFAULT_STORAGE.get(tab, "d")
     return _render_inventory(drafts, tab=tab)
 
 
@@ -207,7 +210,7 @@ def inventory_more_rows():
     focus = None
     if len(drafts) < ADD_ROW_MAX:
         new = _draft_from_form({}, 0)
-        new["storage"] = TAB_STORAGE.get(tab) or "d"
+        new["storage"] = TAB_DEFAULT_STORAGE.get(tab, "d")
         drafts.append(new)
         focus = len(drafts) - 1
     return _render_inventory(drafts, tab=tab, focus_index=focus)
@@ -272,7 +275,7 @@ def inventory_add():
             Product(
                 sku=sku,
                 name=name,
-                category="basic",
+                category=TAB_CATEGORY.get(_tab_arg()) or "basic",
                 storage=form.get(f"storage_{i}") or "d",
                 shelf_type=form.get(f"shelf_type_{i}") or "full",
                 base_price=base_price,
@@ -304,10 +307,8 @@ def inventory_add():
     flash(f"{len(new_products)} item(s) added", "ok")
     tab = _tab_arg()
     drafts = _blank_drafts()
-    storage = TAB_STORAGE.get(tab)
     for d in drafts:
-        if storage:
-            d["storage"] = storage
+        d["storage"] = TAB_DEFAULT_STORAGE.get(tab, "d")
     return _render_inventory(drafts, new_items=new_products, tab=tab)
 
 

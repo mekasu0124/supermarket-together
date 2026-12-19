@@ -286,6 +286,13 @@ PRODUCT_ORDER = (
     "fruit_yoghurt",
     "vanilla_yoghurt",
     "milk_brick",
+    "cola_pack",
+    "soda_pack",
+    "decaf_soda_pack",
+    "soda_bottle",
+    "cola_bottle",
+    "sugar_free_soda_bottle",
+    "premium_soda",
 )
 
 

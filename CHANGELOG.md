@@ -5,6 +5,21 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.21] - 2026-12-19
+
+### Added
+- **Soda Products** sub-tab (category `soda`); inventory sub-tabs now filter by
+  category (dry = basic, dairy, soda, frozen = storage `f`, furniture).
+- New items added on a tab inherit that tab's category; the add-item type
+  default follows the tab (dry/dairy/soda → d/r/d, frozen → f).
+
+### Changed
+- Soda display order (all screens): Cola Pack, Soda Pack, Decaf Soda Pack,
+  Soda Bottle, Cola Bottle, Sugar Free Soda Bottle, Premium Soda
+  (`PRODUCT_ORDER` extended).
+- DB categories: Milk Brick → `dairy`; the 7 drinks → `soda`
+  (packs dry, bottles fridge as stored).
+
 ## [0.0.20] - 2026-12-19
 
 ### Added

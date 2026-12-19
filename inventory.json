@@ -12,7 +12,7 @@
             "max_half_shelf": 15,
             "on_shelf": 30,
             "in_storage": 30,
-            "overflow": 23
+            "overflow": 16
         },
         "water_bottle": {
             "name": "Water Bottle",
@@ -24,9 +24,9 @@
             "sell_price": 1.5,
             "max_full_shelf": 72,
             "max_half_shelf": 36,
-            "on_shelf": 72,
+            "on_shelf": 36,
             "in_storage": 30,
-            "overflow": 5
+            "overflow": 36
         },
         "honey_cereals": {
             "name": "Honey Cereals",
@@ -40,7 +40,7 @@
             "max_half_shelf": 24,
             "on_shelf": 48,
             "in_storage": 20,
-            "overflow": 16
+            "overflow": 3
         },
         "rice": {
             "name": "Rice",
@@ -54,7 +54,7 @@
             "max_half_shelf": 24,
             "on_shelf": 48,
             "in_storage": 30,
-            "overflow": 19
+            "overflow": 8
         },
         "salt": {
             "name": "Salt",
@@ -66,9 +66,9 @@
             "sell_price": 0.5,
             "max_full_shelf": 203,
             "max_half_shelf": 101,
-            "on_shelf": 203,
+            "on_shelf": 98,
             "in_storage": 50,
-            "overflow": 6
+            "overflow": 98
         },
         "sugar": {
             "name": "Sugar",
@@ -82,119 +82,7 @@
             "max_half_shelf": 32,
             "on_shelf": 65,
             "in_storage": 40,
-            "overflow": 6
-        },
-        "milk_brick": {
-            "name": "Milk Brick",
-            "storage": "d",
-            "shelf_type": "full",
-            "base_price": 0.91,
-            "case_price": 27.3,
-            "qty_per_case": 30,
-            "sell_price": 1.5,
-            "max_full_shelf": 72,
-            "max_half_shelf": 36,
-            "on_shelf": 72,
-            "in_storage": 30,
-            "overflow": 29
-        },
-        "cola_bottle": {
-            "name": "Cola Bottle",
-            "storage": "r",
-            "shelf_type": "full",
-            "base_price": 1.8,
-            "case_price": 36.0,
-            "qty_per_case": 20,
-            "sell_price": 3.0,
-            "max_full_shelf": 27,
-            "max_half_shelf": 13,
-            "on_shelf": 27,
-            "in_storage": 20,
-            "overflow": 13
-        },
-        "cola_pack": {
-            "name": "Cola Pack",
-            "storage": "d",
-            "shelf_type": "full",
-            "base_price": 1.8,
-            "case_price": 54.0,
-            "qty_per_case": 30,
-            "sell_price": 3.0,
-            "max_full_shelf": 66,
-            "max_half_shelf": 33,
-            "on_shelf": 66,
-            "in_storage": 30,
-            "overflow": 24
-        },
-        "decaf_soda_pack": {
-            "name": "Decaf Soda Pack",
-            "storage": "d",
-            "shelf_type": "full",
-            "base_price": 4.0,
-            "case_price": 120.0,
-            "qty_per_case": 30,
-            "sell_price": 5.5,
-            "max_full_shelf": 66,
-            "max_half_shelf": 33,
-            "on_shelf": 66,
-            "in_storage": 30,
-            "overflow": 24
-        },
-        "premium_soda": {
-            "name": "Premium Soda",
-            "storage": "r",
-            "shelf_type": "full",
-            "base_price": 3.0,
-            "case_price": 60.0,
-            "qty_per_case": 20,
-            "sell_price": 4.0,
-            "max_full_shelf": 27,
-            "max_half_shelf": 13,
-            "on_shelf": 27,
-            "in_storage": 20,
-            "overflow": 13
-        },
-        "soda_bottle": {
-            "name": "Soda Bottle",
-            "storage": "r",
-            "shelf_type": "full",
-            "base_price": 1.5,
-            "case_price": 30.0,
-            "qty_per_case": 20,
-            "sell_price": 2.5,
-            "max_full_shelf": 24,
-            "max_half_shelf": 12,
-            "on_shelf": 24,
-            "in_storage": 20,
-            "overflow": 16
-        },
-        "soda_pack": {
-            "name": "Soda Pack",
-            "storage": "d",
-            "shelf_type": "full",
-            "base_price": 2.1,
-            "case_price": 63.0,
-            "qty_per_case": 30,
-            "sell_price": 3.0,
-            "max_full_shelf": 66,
-            "max_half_shelf": 33,
-            "on_shelf": 66,
-            "in_storage": 30,
-            "overflow": 24
-        },
-        "sugar_free_soda_bottle": {
-            "name": "Sugar Free Soda Bottle",
-            "storage": "r",
-            "shelf_type": "full",
-            "base_price": 2.25,
-            "case_price": 45.0,
-            "qty_per_case": 20,
-            "sell_price": 3.0,
-            "max_full_shelf": 27,
-            "max_half_shelf": 13,
-            "on_shelf": 27,
-            "in_storage": 20,
-            "overflow": 13
+            "overflow": 38
         }
     },
     "dairy": {
@@ -210,7 +98,7 @@
             "max_half_shelf": 81,
             "on_shelf": 162,
             "in_storage": 80,
-            "overflow": 66
+            "overflow": 54
         },
         "gruyere_cheese": {
             "name": "Gruyere Cheese",
@@ -224,7 +112,7 @@
             "max_half_shelf": 81,
             "on_shelf": 162,
             "in_storage": 80,
-            "overflow": 59
+            "overflow": 46
         },
         "skimmed_cheese": {
             "name": "Skimmed Cheese",
@@ -238,7 +126,7 @@
             "max_half_shelf": 81,
             "on_shelf": 162,
             "in_storage": 80,
-            "overflow": 63
+            "overflow": 53
         },
         "fruit_yoghurt": {
             "name": "Fruit Yogurt",
@@ -252,7 +140,7 @@
             "max_half_shelf": 14,
             "on_shelf": 28,
             "in_storage": 25,
-            "overflow": 23
+            "overflow": 14
         },
         "vanilla_yoghurt": {
             "name": "Vanilla Yogurt",
@@ -266,7 +154,121 @@
             "max_half_shelf": 14,
             "on_shelf": 28,
             "in_storage": 25,
-            "overflow": 2
+            "overflow": 18
+        },
+        "milk_brick": {
+            "name": "Milk Brick",
+            "storage": "d",
+            "shelf_type": "full",
+            "base_price": 0.91,
+            "case_price": 27.3,
+            "qty_per_case": 30,
+            "sell_price": 1.5,
+            "max_full_shelf": 72,
+            "max_half_shelf": 36,
+            "on_shelf": 72,
+            "in_storage": 30,
+            "overflow": 21
+        }
+    },
+    "soda": {
+        "cola_bottle": {
+            "name": "Cola Bottle",
+            "storage": "r",
+            "shelf_type": "full",
+            "base_price": 1.8,
+            "case_price": 36.0,
+            "qty_per_case": 20,
+            "sell_price": 3.0,
+            "max_full_shelf": 27,
+            "max_half_shelf": 13,
+            "on_shelf": 24,
+            "in_storage": 20,
+            "overflow": 0
+        },
+        "cola_pack": {
+            "name": "Cola Pack",
+            "storage": "d",
+            "shelf_type": "full",
+            "base_price": 1.8,
+            "case_price": 54.0,
+            "qty_per_case": 30,
+            "sell_price": 3.0,
+            "max_full_shelf": 66,
+            "max_half_shelf": 33,
+            "on_shelf": 66,
+            "in_storage": 30,
+            "overflow": 14
+        },
+        "decaf_soda_pack": {
+            "name": "Decaf Soda Pack",
+            "storage": "d",
+            "shelf_type": "full",
+            "base_price": 4.0,
+            "case_price": 120.0,
+            "qty_per_case": 30,
+            "sell_price": 5.5,
+            "max_full_shelf": 66,
+            "max_half_shelf": 33,
+            "on_shelf": 66,
+            "in_storage": 30,
+            "overflow": 8
+        },
+        "premium_soda": {
+            "name": "Premium Soda",
+            "storage": "r",
+            "shelf_type": "full",
+            "base_price": 3.0,
+            "case_price": 60.0,
+            "qty_per_case": 20,
+            "sell_price": 4.0,
+            "max_full_shelf": 27,
+            "max_half_shelf": 13,
+            "on_shelf": 27,
+            "in_storage": 20,
+            "overflow": 3
+        },
+        "soda_bottle": {
+            "name": "Soda Bottle",
+            "storage": "r",
+            "shelf_type": "full",
+            "base_price": 1.5,
+            "case_price": 30.0,
+            "qty_per_case": 20,
+            "sell_price": 2.5,
+            "max_full_shelf": 24,
+            "max_half_shelf": 12,
+            "on_shelf": 24,
+            "in_storage": 20,
+            "overflow": 1
+        },
+        "soda_pack": {
+            "name": "Soda Pack",
+            "storage": "d",
+            "shelf_type": "full",
+            "base_price": 2.1,
+            "case_price": 63.0,
+            "qty_per_case": 30,
+            "sell_price": 3.0,
+            "max_full_shelf": 66,
+            "max_half_shelf": 33,
+            "on_shelf": 66,
+            "in_storage": 30,
+            "overflow": 10
+        },
+        "sugar_free_soda_bottle": {
+            "name": "Sugar Free Soda Bottle",
+            "storage": "r",
+            "shelf_type": "full",
+            "base_price": 2.25,
+            "case_price": 45.0,
+            "qty_per_case": 20,
+            "sell_price": 3.0,
+            "max_full_shelf": 27,
+            "max_half_shelf": 13,
+            "on_shelf": 27,
+            "in_storage": 20,
+            "overflow": 3
         }
     }
 }
