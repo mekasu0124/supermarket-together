@@ -26,6 +26,7 @@ class ProductRow(Base):
     sell_price = Column(Float, nullable=False)
     max_full_shelf = Column(Integer)
     max_half_shelf = Column(Integer)
+    keep_cases = Column(Integer, default=1)
     on_shelf = Column(Integer, default=0)
     in_storage = Column(Integer, default=0)
     overflow = Column(Integer, default=0)
@@ -199,6 +200,10 @@ def _migrate(engine) -> None:
             conn.exec_driver_sql(
                 "ALTER TABLE products ADD COLUMN shelf_type VARCHAR DEFAULT 'full'"
             )
+        if "keep_cases" not in qcols:
+            conn.exec_driver_sql(
+                "ALTER TABLE products ADD COLUMN keep_cases INTEGER DEFAULT 1"
+            )
         pcols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(price_changes)")}
         if pcols and "done" not in pcols:
             conn.exec_driver_sql(
@@ -230,6 +235,7 @@ def to_model(row: ProductRow) -> Product:
         sell_price=row.sell_price,
         max_full_shelf=row.max_full_shelf,
         max_half_shelf=row.max_half_shelf,
+        keep_cases=row.keep_cases or 1,
         on_shelf=row.on_shelf,
         in_storage=row.in_storage,
         overflow=row.overflow,
@@ -259,6 +265,7 @@ def seed_from_json() -> int:
                         sell_price=v["sell_price"],
                         max_full_shelf=v.get("max_full_shelf"),
                         max_half_shelf=v.get("max_half_shelf"),
+                        keep_cases=v.get("keep_cases", 1),
                         on_shelf=v.get("on_shelf", 0),
                         in_storage=v.get("in_storage", 0),
                         overflow=v.get("overflow", 0),
@@ -283,6 +290,7 @@ def export_json() -> None:
             "sell_price": p.sell_price,
             "max_full_shelf": p.max_full_shelf,
             "max_half_shelf": p.max_half_shelf,
+            "keep_cases": p.keep_cases,
             "on_shelf": p.on_shelf,
             "in_storage": p.in_storage,
             "overflow": p.overflow,
@@ -341,6 +349,7 @@ def add_products(products: list[Product]) -> None:
                     sell_price=p.sell_price,
                     max_full_shelf=p.max_full_shelf,
                     max_half_shelf=p.max_half_shelf,
+                    keep_cases=p.keep_cases,
                     on_shelf=p.on_shelf,
                     in_storage=p.in_storage,
                     overflow=p.overflow,

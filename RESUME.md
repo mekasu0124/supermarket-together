@@ -8,7 +8,7 @@ Built by AI, prompted by mekasu0124.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — **v0.0.24**, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — **v0.0.25**, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — export/mirror of the product table (rewritten on every `save_products`/`add_products`)
 - `fixtures.json` — 13 fixture prices the user supplied (superseded in detail by the Furniture tab)
@@ -22,7 +22,7 @@ Built by AI, prompted by mekasu0124.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Per-repo git identity: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.24** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.25** in `pyproject.toml` + `CHANGELOG.md`.
 - Every change set: bump `pyproject.toml`, add a `CHANGELOG.md` entry, update this file if behavior/state changed, commit to `dev`, ff-merge to `main`, push both.
 
 ## Data files (outside workspace)
@@ -43,7 +43,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
   Functions: `seed_from_json()`, `seed_furniture()`, `export_json()`, `list_products()`, `add_products()`, `save_products()`, `list_days()`, `add_day()`, `save_counts()`, `list_counts()`, `save_openings()`, `list_openings()`, `save_order()`, `list_orders()`, `save_complaints()`, `list_not_found()`, `list_too_expensive()`, `day_sales()`, `save_price_changes()`, `add_price_changes()`, `list_price_changes(pending_first=)`, `mark_price_changes_done()`, `save_inflation_report()`, `list_inflation_reports()`, `list_furniture()`, `save_furniture()`.
   `_migrate()` adds missing columns (`days.*` report/weekday ints+floats, `day_counts.open_*` + price snapshot, `products.shelf_type`, `price_changes.done`).
   `PRODUCT_ORDER` fixes display order (basic 6 → dairy 5 → milk brick → sodas in user order); unknown skus alphabetically after.
-- `src/logic.py` — `is_inflation_day`, `ceiling_for`, `markup_for`, `price_for`, `stock_value`, `expected_revenue`, `year_for`, `settle`, `cases_needed`, `truck_order`, `target_for`, `price_changes`, `price_status`. Constants `CHEAP=1.00`, `EXPENSIVE=2.50`, `ADJUST=0.50`, `WEEKDAYS`, `INFLATION_WEEKDAY=3`.
+- `src/logic.py` — `is_inflation_day`, `ceiling_for`, `markup_for`, `price_for`, `stock_value`, `expected_revenue`, `year_for`, `settle`, `keep_cases_for`, `par_units`, `cases_needed`, `truck_order`, `target_for`, `price_changes`, `price_status`. Constants `CHEAP=1.00`, `EXPENSIVE=2.50`, `ADJUST=0.50`, `WEEKDAYS`, `INFLATION_WEEKDAY=3`, `COVER_DAYS=2`.
 - `src/main.py` — `app = create_app()`; `main()` runs debug + reloader on 127.0.0.1:5000
 - `src/web/__init__.py` — factory; SECRET_KEY hardcoded (needed or flash() raises); calls `store.seed_from_json()` + `store.seed_furniture()`
 - `src/web/routes.py` — blueprint (see Routes below)
@@ -52,7 +52,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 
 ## Routes
 - `/` dashboard — cards (stock value, potential revenue, potential profit, stock orders, days closed, **Start day report** popup), Inventory & Finances panels, last-day sales, Needs attention
-- `/inventory` (+ `?tab=dry|dairy|soda|frozen|furniture`) — POST save, `/inventory/more-rows`, `/inventory/add`, `/inventory/truck`, `/inventory/auto`, `/inventory/furniture`
+- `/inventory` (+ `?tab=dry|dairy|soda|frozen|furniture`) — POST save, `/inventory/more-rows`, `/inventory/add`, `/inventory/truck`, `/inventory/auto`, `/inventory/keep-auto`, `/inventory/furniture`
 - `/stock`, `/prices` → redirect to `/inventory`; `/prices/auto` → same as `/inventory/auto`
 - `/days` — read-only history (the EOD wizard is the only way to close a day)
 - `/yearly` — read-only year rollup
@@ -96,10 +96,12 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 
 `_wizard_state(form, products)` → next_number / weekday / counted / complaints / order, plus `after` only when `after_shelf_*` keys exist.
 
-**Truck-order formula (verified against the user's doc rows):**
-- `cases_needed(p) = ceil(max(0, (cap + qpc) − total) / qpc)`, `total = on_shelf + in_storage + overflow`
+**Truck-order formula (v0.0.25 — par based):**
+- `par_units(p) = max_full_shelf + keep_cases × qty_per_case`
+- `cases_needed(p) = ceil(max(0, par − total) / qpc)`, `total = on_shelf + in_storage + overflow` (was `cap + 1 case`)
+- `keep_cases_for(p, avg_units) = clamp(ceil(avg_units × 2 / qpc), 1, ceil(cap / qpc))` — the Auto keep cases suggestion
 - `settle(p, cases)`: `floor = min(cap, total+cases·qpc)`, `storage` = whole cases of the remainder, `overflow` = loose remainder
-- Goal: full shelf, ≥1 case in storage, overflow only as unavoidable residue.
+- Goal: full shelf + `keep_cases` cases in storage (par). The order only needs `total`, so the f/s/o split does not have to be exact — that is what makes it survive restocking between closed days.
 - Keep-in-storage rule is `in_storage < qpc` (fill-case spillover does NOT count).
 
 ## Thursday inflation reports (v0.0.22)
@@ -112,7 +114,7 @@ So a smoke test against a copy can pollute `inventory.json`. Always run
 ## Inventory page (merged Stock + Prices)
 Sub-tabs (`?tab=`): **Dry Products (category basic) · Dairy Products (dairy) · Soda Products (soda) · Frozen Products (storage `f`) · Furniture**. `TABS` / `TAB_CATEGORY` / `TAB_DEFAULT_STORAGE`; `_inventory_rows(tab)`; new items inherit the tab's category and default storage type; every redirect keeps `tab=`.
 
-Product table (one Save): **Cat** (`cat_{sku}` free text), **Type** (`storage_{sku}` dry/fridge/frozen), **Shelf** (`type_{sku}` full/half), on shelf (`shelf_`), storage count (`in_storage_`), overflow, max shelf (`cap_`), half shelf (`half_`), sell price (`sell_`); read-only base, ceiling, profit, margin, status. Buttons: Save, Auto-price all. (Free and Order columns removed v0.0.17.)
+Product table (one Save): **Keep cases** (`keep_{sku}`) · **Cat** (`cat_{sku}` free text), **Type** (`storage_{sku}` dry/fridge/frozen), **Shelf** (`type_{sku}` full/half), on shelf (`shelf_`), storage count (`in_storage_`), overflow, max shelf (`cap_`), half shelf (`half_`), sell price (`sell_`); read-only base, ceiling, profit, margin, status. Buttons: Save, Auto-price all, Auto keep cases. (Free and Order columns removed v0.0.17.)
 
 **Add items** (`/inventory/add`, multiple rows, default 3, `+ add row` → `POST /inventory/more-rows`, max 15): `name_i`, `base_price_i`, `case_price_i` (blank → unit×qty), `qty_per_case_i`, `storage_i`, `shelf_type_i`. Capacity/counts not asked (they're filled in later). `sku` derived from the name (`slug_for`). Duplicate names flash and skip. After submit the page re-renders with the **"Right now — truck order"** popup open (`new_items`), inputs `cases_/floor_/storage_/overflow_` → `POST /inventory/truck` (floor becomes `max_full_shelf`, half = cap // 2).
 `+ add row` autofocuses the new row so the page doesn't jump to the top.
@@ -166,7 +168,8 @@ Categories: **basic** = 6 (pasta, water, honey, rice, salt, sugar); **dairy** = 
 - **Loans are not tracked anywhere.** History: $5,000 loan taken, repayment **$5,400**, **$1,800 paid** → **$3,600 outstanding**; active balance **$2,534.65** at 2026-12-19. Proposed (not built): `Day.loan` field + input on EOD screen 5, `Day.balance = revenue + loan − total_costs`, backfill day 1 loan 5000.
 - **Recycled boxes** are not tracked (physical count or the $1.50/box income). Asked the user: does the game's reported income already include it, live counter vs per-day snapshot, and whether $8 buyback happens. Not built.
 - **`shelf_type` is not wired into the truck order** — math still uses `max_full_shelf` only. Water Bottle and Salt are now set to `half`.
-- **`keep_cases` streak rule (deferred)** — bump cases-to-keep when an item sits on the not-found list several days running; user said "go with what we have for now". Do not build unless asked.
+- **Soda has no velocity yet** — the 7 soda items never had a full opening+closing snapshot, so Auto keep leaves them at 1 case.
+- **`keep_cases` streak rule (still deferred)** — bump keep cases when an item sits on the not-found list several days running. The `keep_cases` field exists now (v0.0.25) but nothing auto-bumps on complaints.
 - **Day-of-week price/sales comparisons** (last week / month / quarter / year) — agreed in principle, not built. `day_counts.base_price/sell_price` snapshots are written at each close for exactly this.
 - `year` = `(day_number − 1) // days_per_year + 1` with `days_per_year = 365` in config — the game's real year length is unconfirmed. Idea: a Year input on EOD step 1 like the weekday.
 - `orders` have no page of their own (only the Dashboard "Stock orders" card and the EOD screens).
@@ -198,6 +201,7 @@ A server was left running detached; its log is `/tmp/supermarket_together.log`. 
 11. Thursday inflation reports screen + price-change notifications; $0.50 pricing grid removed.
 12. Days 2 and 3 closed by the user; day 4 (Thu) inflation report entered.
 13. v0.0.24 — EOD re-evaluates every item against the suggestion, so all 19 land on the price-change list with done reset.
+14. v0.0.25 — `keep_cases` par model: truck order targets `max_full_shelf + keep_cases × qpc`, Auto keep cases from avg daily sales (2-day cover).
 
 ## User preferences
 - No comments in code. No god files. Separate UI / logic / data.

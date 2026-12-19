@@ -8,6 +8,7 @@ from ..logic import (
     WEEKDAYS,
     expected_revenue,
     is_inflation_day,
+    keep_cases_for,
     price_changes,
     price_for,
     price_status,
@@ -230,6 +231,7 @@ def inventory_save():
                     "sell_price": float(request.form[f"sell_{p.sku}"]),
                     "max_full_shelf": int(request.form[f"cap_{p.sku}"] or 0) or None,
                     "max_half_shelf": int(request.form[f"half_{p.sku}"] or 0) or None,
+                    "keep_cases": max(1, int(request.form.get(f"keep_{p.sku}") or 1)),
                     "shelf_type": request.form.get(f"type_{p.sku}") or p.shelf_type,
                 }
             )
@@ -365,6 +367,38 @@ def inventory_auto_price():
         ]
     )
     flash("Prices applied", "ok")
+    return redirect(url_for("main.inventory", tab=_tab_arg()))
+
+
+def _avg_sales(products):
+    totals: dict[str, int] = {}
+    seen: dict[str, int] = {}
+    for d in store.list_days():
+        opening = store.list_openings(d.day_number)
+        closing = store.list_counts(d.day_number)
+        for sku, op in opening.items():
+            if not sum(op):
+                continue
+            sold = max(sum(op) - sum(closing.get(sku, (0, 0, 0))), 0)
+            totals[sku] = totals.get(sku, 0) + sold
+            seen[sku] = seen.get(sku, 0) + 1
+    return {
+        p.sku: totals.get(p.sku, 0) / seen[p.sku] if seen.get(p.sku) else 0.0
+        for p in products
+    }
+
+
+@bp.post("/inventory/keep-auto")
+def inventory_keep_auto():
+    products = store.list_products()
+    avg = _avg_sales(products)
+    store.save_products(
+        [
+            p.model_copy(update={"keep_cases": keep_cases_for(p, avg[p.sku])})
+            for p in products
+        ]
+    )
+    flash("Keep cases set from average daily sales", "ok")
     return redirect(url_for("main.inventory", tab=_tab_arg()))
 
 

@@ -59,7 +59,7 @@
 </div>
 </form>
 {% else %}
-<p class="sub">Live counts and prices. Base and ceiling only change when the game changes them — update base in the EOD price check.</p>
+<p class="sub">Live counts and prices. Base and ceiling only change when the game changes them — update base in the EOD price check. <strong>Keep cases</strong> is the backstock the truck order aims for on top of a full shelf (par = max shelf + keep × qty/case).</p>
 
 <form method="post" action="{{ url_for('main.inventory_save') }}">
 <input type="hidden" name="tab" value="{{ tab }}">
@@ -75,6 +75,7 @@
       <th class="num">Overflow</th>
       <th class="num">Max shelf</th>
       <th class="num">Half shelf</th>
+      <th class="num">Keep cases</th>
       <th class="num">Base</th>
       <th class="num">Ceiling</th>
       <th class="num">Sell</th>
@@ -107,6 +108,7 @@
       <td><input type="number" min="0" name="overflow_{{ p.sku }}" value="{{ p.overflow }}"></td>
       <td><input type="number" min="0" name="cap_{{ p.sku }}" value="{{ p.max_full_shelf or 0 }}"></td>
       <td><input type="number" min="0" name="half_{{ p.sku }}" value="{{ p.max_half_shelf or 0 }}"></td>
+      <td><input type="number" min="1" name="keep_{{ p.sku }}" value="{{ p.keep_cases }}"></td>
       <td class="num dim">{{ '%.2f'|format(p.base_price) }}</td>
       <td class="num dim">{{ '%.2f'|format(p.ceiling) }}</td>
       <td><input type="number" step="0.01" min="0" name="sell_{{ p.sku }}" value="{{ '%.2f'|format(p.sell_price) }}"></td>
@@ -115,13 +117,14 @@
       <td class="{{ 'bad' if row.status == 'TOO HIGH' else 'ok' }}">{{ row.status }}</td>
     </tr>
   {% else %}
-    <tr><td colspan="15" class="dim">Nothing in this category yet.</td></tr>
+    <tr><td colspan="16" class="dim">Nothing in this category yet.</td></tr>
   {% endfor %}
   </tbody>
 </table>
 <div class="actions">
   <button class="primary" type="submit">Save</button>
   <button type="submit" formaction="{{ url_for('main.inventory_auto_price') }}">Auto-price all</button>
+  <button type="submit" formaction="{{ url_for('main.inventory_keep_auto') }}">Auto keep cases</button>
 </div>
 </form>
 

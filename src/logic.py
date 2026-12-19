@@ -5,6 +5,7 @@ EXPENSIVE = 2.50
 ADJUST = 0.50
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 INFLATION_WEEKDAY = 3
+COVER_DAYS = 2
 
 
 def is_inflation_day(day_number: int) -> bool:
@@ -53,9 +54,19 @@ def settle(p: Product, cases: int) -> Product:
     )
 
 
+def keep_cases_for(p: Product, avg_units: float) -> int:
+    qpc = p.qty_per_case or 1
+    shelf_cases = max(1, -(-(p.max_full_shelf or 0) // qpc))
+    want = -(-int(round(avg_units * COVER_DAYS)) // qpc) if avg_units > 0 else 1
+    return max(1, min(want, shelf_cases))
+
+
+def par_units(p: Product) -> int:
+    return (p.max_full_shelf or 0) + max(p.keep_cases, 1) * p.qty_per_case
+
+
 def cases_needed(p: Product) -> int:
-    target = (p.max_full_shelf or 0) + p.qty_per_case
-    need = max(target - p.total, 0)
+    need = max(par_units(p) - p.total, 0)
     return -(-need // p.qty_per_case) if need else 0
 
 
@@ -71,6 +82,9 @@ def truck_order(products: list[Product]) -> list[dict]:
                 "cases": cases,
                 "units": cases * p.qty_per_case,
                 "cost": round(cases * p.case_price, 2),
+                "keep_cases": p.keep_cases,
+                "par": par_units(p),
+                "total_before": p.total,
                 "floor_before": p.on_shelf,
                 "storage_before": p.in_storage,
                 "overflow_before": p.overflow,

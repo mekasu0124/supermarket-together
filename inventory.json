@@ -10,6 +10,7 @@
             "sell_price": 2.5,
             "max_full_shelf": 30,
             "max_half_shelf": 15,
+            "keep_cases": 1,
             "on_shelf": 30,
             "in_storage": 30,
             "overflow": 16
@@ -24,6 +25,7 @@
             "sell_price": 1.5,
             "max_full_shelf": 72,
             "max_half_shelf": 36,
+            "keep_cases": 1,
             "on_shelf": 36,
             "in_storage": 30,
             "overflow": 36
@@ -38,6 +40,7 @@
             "sell_price": 3.5,
             "max_full_shelf": 48,
             "max_half_shelf": 24,
+            "keep_cases": 1,
             "on_shelf": 48,
             "in_storage": 20,
             "overflow": 3
@@ -52,6 +55,7 @@
             "sell_price": 2.5,
             "max_full_shelf": 48,
             "max_half_shelf": 24,
+            "keep_cases": 1,
             "on_shelf": 48,
             "in_storage": 30,
             "overflow": 8
@@ -66,6 +70,7 @@
             "sell_price": 0.5,
             "max_full_shelf": 203,
             "max_half_shelf": 101,
+            "keep_cases": 1,
             "on_shelf": 98,
             "in_storage": 50,
             "overflow": 98
@@ -80,6 +85,7 @@
             "sell_price": 2.5,
             "max_full_shelf": 65,
             "max_half_shelf": 32,
+            "keep_cases": 1,
             "on_shelf": 65,
             "in_storage": 40,
             "overflow": 38
@@ -96,6 +102,7 @@
             "sell_price": 3.0,
             "max_full_shelf": 162,
             "max_half_shelf": 81,
+            "keep_cases": 1,
             "on_shelf": 162,
             "in_storage": 80,
             "overflow": 54
@@ -110,6 +117,7 @@
             "sell_price": 3.0,
             "max_full_shelf": 162,
             "max_half_shelf": 81,
+            "keep_cases": 1,
             "on_shelf": 162,
             "in_storage": 80,
             "overflow": 46
@@ -124,6 +132,7 @@
             "sell_price": 3.5,
             "max_full_shelf": 162,
             "max_half_shelf": 81,
+            "keep_cases": 1,
             "on_shelf": 162,
             "in_storage": 80,
             "overflow": 53
@@ -138,6 +147,7 @@
             "sell_price": 3.5,
             "max_full_shelf": 28,
             "max_half_shelf": 14,
+            "keep_cases": 1,
             "on_shelf": 28,
             "in_storage": 25,
             "overflow": 14
@@ -152,6 +162,7 @@
             "sell_price": 5.5,
             "max_full_shelf": 28,
             "max_half_shelf": 14,
+            "keep_cases": 1,
             "on_shelf": 28,
             "in_storage": 25,
             "overflow": 18
@@ -166,6 +177,7 @@
             "sell_price": 1.5,
             "max_full_shelf": 72,
             "max_half_shelf": 36,
+            "keep_cases": 1,
             "on_shelf": 72,
             "in_storage": 30,
             "overflow": 21
@@ -182,6 +194,7 @@
             "sell_price": 3.0,
             "max_full_shelf": 66,
             "max_half_shelf": 33,
+            "keep_cases": 1,
             "on_shelf": 66,
             "in_storage": 30,
             "overflow": 14
@@ -196,6 +209,7 @@
             "sell_price": 3.0,
             "max_full_shelf": 66,
             "max_half_shelf": 33,
+            "keep_cases": 1,
             "on_shelf": 66,
             "in_storage": 30,
             "overflow": 10
@@ -210,6 +224,7 @@
             "sell_price": 5.5,
             "max_full_shelf": 66,
             "max_half_shelf": 33,
+            "keep_cases": 1,
             "on_shelf": 66,
             "in_storage": 30,
             "overflow": 8
@@ -224,6 +239,7 @@
             "sell_price": 2.5,
             "max_full_shelf": 24,
             "max_half_shelf": 12,
+            "keep_cases": 1,
             "on_shelf": 24,
             "in_storage": 20,
             "overflow": 1
@@ -238,6 +254,7 @@
             "sell_price": 3.0,
             "max_full_shelf": 27,
             "max_half_shelf": 13,
+            "keep_cases": 1,
             "on_shelf": 24,
             "in_storage": 20,
             "overflow": 0
@@ -252,6 +269,7 @@
             "sell_price": 3.0,
             "max_full_shelf": 27,
             "max_half_shelf": 13,
+            "keep_cases": 1,
             "on_shelf": 27,
             "in_storage": 20,
             "overflow": 3
@@ -266,6 +284,7 @@
             "sell_price": 4.0,
             "max_full_shelf": 27,
             "max_half_shelf": 13,
+            "keep_cases": 1,
             "on_shelf": 27,
             "in_storage": 20,
             "overflow": 3

@@ -2,7 +2,7 @@
 {% block title %}Truck order{% endblock %}
 {% block body %}
 <h1>End of day — step 3: truck order</h1>
-<p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). Place the order in game, then continue.</p>
+<p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). The order tops every item up to its par — a full shelf plus the keep cases in storage. Place the order in game, then continue.</p>
 
 <form method="post" action="{{ url_for('main.eod_after') }}">
 <input type="hidden" name="day_number" value="{{ next_number }}">
@@ -22,6 +22,9 @@
     <tr>
       <th>Item</th>
       <th class="num">Counted (f/s/o)</th>
+      <th class="num">Total</th>
+      <th class="num">Keep</th>
+      <th class="num">Par</th>
       <th class="num">Cases</th>
       <th class="num">Cost</th>
     </tr>
@@ -31,6 +34,9 @@
     <tr>
       <td>{{ l.name }}</td>
       <td class="num dim">{{ l.floor_before }} / {{ l.storage_before }} / {{ l.overflow_before }}</td>
+      <td class="num dim">{{ l.total_before }}</td>
+      <td class="num dim">{{ l.keep_cases }}</td>
+      <td class="num dim">{{ l.par }}</td>
       <td>
         <input type="number" min="0" name="cases_{{ l.sku }}" value="{{ l.cases }}">
       </td>

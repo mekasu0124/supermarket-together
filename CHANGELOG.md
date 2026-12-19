@@ -5,6 +5,26 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.25] - 2026-12-19
+
+### Added
+- **`keep_cases` per product** — the backstock the truck order aims for on top
+  of a full shelf. Column on the Inventory table (`keep_{sku}`), saved with the
+  rest of the row. New products start at 1.
+- **Auto keep cases** button (`POST /inventory/keep-auto`) — sets
+  `keep_cases` from average daily sales: `ceil(avg_units × COVER_DAYS / qpc)`,
+  clamped to 1 … `ceil(max_full_shelf / qpc)`.
+
+### Changed
+- **Truck order aims at par, not a hardcoded case.**
+  `logic.par_units(p) = max_full_shelf + keep_cases × qty_per_case`;
+  `cases_needed(p) = ceil(max(0, par − total) / qpc)` (was `cap + 1 case`).
+  The order only needs the product's *total* on hand, so the floor/storage/
+  overflow split no longer has to be exact.
+- EOD step 3 shows Total / Keep / Par per item alongside Counted (f/s/o).
+- `logic.COVER_DAYS = 2` (1 day lead + 1 day safety).
+- Migration adds `products.keep_cases` (ALTER, default 1).
+
 ## [0.0.24] - 2026-12-19
 
 ### Changed

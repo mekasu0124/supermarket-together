@@ -15,6 +15,7 @@ class Product(BaseModel):
     sell_price: float
     max_full_shelf: int | None = None
     max_half_shelf: int | None = None
+    keep_cases: int = 1
     on_shelf: int = 0
     in_storage: int = 0
     overflow: int = 0
