@@ -5,6 +5,15 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.19] - 2026-12-19
+
+### Added
+- Inventory table: **Category** is now a free-text input (`cat_{sku}`) and
+  **Type** is a dry / fridge / frozen select (`storage_{sku}`) — both editable
+  and saved with the rest of the row.
+- The in-storage count input was renamed to `in_storage_{sku}` to free up
+  `storage_{sku}` for the type select.
+
 ## [0.0.18] - 2026-12-19
 
 ### Added

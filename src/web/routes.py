@@ -179,9 +179,11 @@ def inventory_save():
         updated = [
             p.model_copy(
                 update={
+                    "category": (request.form.get(f"cat_{p.sku}") or p.category).strip()
+                    or p.category,
+                    "storage": request.form.get(f"storage_{p.sku}") or p.storage,
                     "on_shelf": int(request.form[f"shelf_{p.sku}"]),
-                    "in_storage": int(request.form[f"storage_{p.sku}"]),
-                    "overflow": int(request.form[f"overflow_{p.sku}"]),
+                    "in_storage": int(request.form[f"in_storage_{p.sku}"]),
                     "sell_price": float(request.form[f"sell_{p.sku}"]),
                     "max_full_shelf": int(request.form[f"cap_{p.sku}"] or 0) or None,
                     "max_half_shelf": int(request.form[f"half_{p.sku}"] or 0) or None,

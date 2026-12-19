@@ -83,20 +83,6 @@
             "on_shelf": 65,
             "in_storage": 40,
             "overflow": 6
-        },
-        "milk_brick": {
-            "name": "Milk Brick",
-            "storage": "d",
-            "shelf_type": "full",
-            "base_price": 0.91,
-            "case_price": 27.3,
-            "qty_per_case": 30,
-            "sell_price": 1.5,
-            "max_full_shelf": 72,
-            "max_half_shelf": 36,
-            "on_shelf": 72,
-            "in_storage": 30,
-            "overflow": 29
         }
     },
     "dairy": {
@@ -169,6 +155,20 @@
             "on_shelf": 28,
             "in_storage": 25,
             "overflow": 2
+        },
+        "milk_brick": {
+            "name": "Milk Brick",
+            "storage": "r",
+            "shelf_type": "full",
+            "base_price": 0.91,
+            "case_price": 27.3,
+            "qty_per_case": 30,
+            "sell_price": 1.5,
+            "max_full_shelf": 72,
+            "max_half_shelf": 36,
+            "on_shelf": 72,
+            "in_storage": 30,
+            "overflow": 29
         }
     }
 }

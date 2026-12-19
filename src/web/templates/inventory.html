@@ -44,8 +44,14 @@
     {% set p = row.p %}
     <tr>
       <td>{{ p.name }}</td>
-      <td class="dim">{{ p.category }}</td>
-      <td class="dim">{{ {'d': 'dry', 'r': 'fridge', 'f': 'frozen'}.get(p.storage, p.storage) }}</td>
+      <td><input type="text" name="cat_{{ p.sku }}" value="{{ p.category }}" class="mini"></td>
+      <td>
+        <select name="storage_{{ p.sku }}" class="mini">
+          <option value="d" {{ 'selected' if p.storage == 'd' }}>dry</option>
+          <option value="r" {{ 'selected' if p.storage == 'r' }}>fridge</option>
+          <option value="f" {{ 'selected' if p.storage == 'f' }}>frozen</option>
+        </select>
+      </td>
       <td>
         <select name="type_{{ p.sku }}" class="mini">
           <option value="full" {{ 'selected' if p.shelf_type == 'full' }}>full</option>
@@ -53,7 +59,7 @@
         </select>
       </td>
       <td><input type="number" min="0" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}"></td>
-      <td><input type="number" min="0" name="storage_{{ p.sku }}" value="{{ p.in_storage }}"></td>
+      <td><input type="number" min="0" name="in_storage_{{ p.sku }}" value="{{ p.in_storage }}"></td>
       <td><input type="number" min="0" name="overflow_{{ p.sku }}" value="{{ p.overflow }}"></td>
       <td><input type="number" min="0" name="cap_{{ p.sku }}" value="{{ p.max_full_shelf or 0 }}"></td>
       <td><input type="number" min="0" name="half_{{ p.sku }}" value="{{ p.max_half_shelf or 0 }}"></td>

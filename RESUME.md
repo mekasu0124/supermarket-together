@@ -7,7 +7,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.18, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.19, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
@@ -20,7 +20,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.18** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.19** in `pyproject.toml` + `CHANGELOG.md`.
 - Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
@@ -108,7 +108,7 @@ Current products (source of truth = `main.db`; `inventory.json` mirrors it) — 
 - "Adaptation" from foot traffic = sold derived from count snapshots vs customers per day. No receipts exist in game.
 
 ## Inventory page (merged Stock + Prices, 2026-12-18)
-`/inventory` — one editable table, one Save: on_shelf, in_storage, overflow, **max_full_shelf (`cap_*`)**, **max_half_shelf (`half_*`)**, sell_price; columns **Cat** (category), **Type** (dry/fridge/frozen from `storage`), **Shelf** (full/half select → `products.shelf_type`), base, ceiling, profit, margin, status. Free + Order columns removed v0.0.17. Buttons: Save, Auto-price all (`/inventory/auto`).
+`/inventory` — one editable table, one Save: on_shelf, in_storage, overflow, **max_full_shelf (`cap_*`)**, **max_half_shelf (`half_*`)**, sell_price; columns **Cat** (free-text input `cat_{sku}` → `category`), **Type** (dry/fridge/frozen select `storage_{sku}` → `storage`), **Shelf** (full/half select `type_{sku}` → `shelf_type`), base, ceiling, profit, margin, status. NOTE the in-storage COUNT input is `in_storage_{sku}` (renamed v0.0.19; EOD wizard still uses `storage_{sku}` for counts — different form). Free + Order columns removed v0.0.17. Buttons: Save, Auto-price all (`/inventory/auto`).
 Below it an **Add items** form (`/inventory/add`) — **multiple rows at once** (default 3). Fields per row (v0.0.10): `name_i`, `base_price_i` (Price/Unit), `case_price_i` (blank → unit × qty), `qty_per_case_i`, `storage_i` (Dry/Refrigerated/Frozen select). Capacity and counts are NOT asked (unknown until the next EOD): `max_full_shelf`/`max_half_shelf` stay `None`, counts 0.
 "+ 3 more rows" is a submit button (`POST /inventory/more-rows`) that preserves typed values — drafts are rebuilt from the form via `_draft_from_form`/`_draft_indices` and re-rendered (max 15 rows). The truck-order popup was removed in v0.0.10. There are no SKUs in the game: `sku` is derived from the name (`routes.slug_for`: lowercase, spaces→underscores) and only used internally. `sell_price = price_for(base)`, ceiling = 2×base−0.01, category `basic`, storage `d`.
 POST renders `/inventory` with the **"Right now — truck order" popup open** (`new_items=new_products`): per new item inputs `cases_`, `floor_`, `storage_`, `overflow_`; submit posts to `POST /inventory/truck`, which sets counts and `max_full_shelf = floor` (a filled floor is the shelf capacity), `max_half_shelf = cap // 2`. Blank-name rows are skipped; duplicate names flash and are skipped. `store.add_products()` inserts all and re-exports `inventory.json` once.
