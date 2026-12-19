@@ -88,7 +88,7 @@ def dashboard():
     orders = store.list_orders()
     changes = _pending_changes(products)
 
-    capacity = sum(p.max_full_shelf or 0 for p in products)
+    capacity = sum(p.shelf_cap for p in products)
     on_shelf = sum(p.on_shelf for p in products)
     attention = []
     for p in products:
@@ -283,6 +283,15 @@ def inventory_save():
     except (KeyError, ValueError):
         flash("Counts must be whole numbers and prices must be numbers", "error")
         return redirect(url_for("main.inventory", tab=_tab_arg()))
+    updated = [
+        p.model_copy(
+            update={
+                "max_half_shelf": p.max_half_shelf
+                or ((p.max_full_shelf or 0) // 2 or None)
+            }
+        )
+        for p in updated
+    ]
     store.save_products(updated)
     flash("Inventory updated", "ok")
     return redirect(url_for("main.inventory", tab=_tab_arg()))

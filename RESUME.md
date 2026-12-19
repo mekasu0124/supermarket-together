@@ -8,7 +8,7 @@ Built by AI, prompted by mekasu0124.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — **v0.0.30**, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — **v0.0.31**, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — export/mirror of the product table (rewritten on every `save_products`/`add_products`)
 - `fixtures.json` — 13 fixture prices the user supplied (superseded in detail by the Furniture tab)
@@ -22,7 +22,7 @@ Built by AI, prompted by mekasu0124.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Per-repo git identity: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.30** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.31** in `pyproject.toml` + `CHANGELOG.md`.
 - Every change set: bump `pyproject.toml`, add a `CHANGELOG.md` entry, update this file if behavior/state changed, commit to `dev`, ff-merge to `main`, push both.
 
 ## Data files (outside workspace)
@@ -177,7 +177,8 @@ Categories: **basic** = 6 (pasta, water, honey, rice, salt, sugar); **dairy** = 
 ## Open items / known gaps
 - **Loans are not tracked anywhere.** History: $5,000 loan taken, repayment **$5,400**, **$1,800 paid** → **$3,600 outstanding**; active balance **$2,534.65** at 2026-12-19. Proposed (not built): `Day.loan` field + input on EOD screen 5, `Day.balance = revenue + loan − total_costs`, backfill day 1 loan 5000.
 - **Recycled boxes** are not tracked (physical count or the $1.50/box income). Asked the user: does the game's reported income already include it, live counter vs per-day snapshot, and whether $8 buyback happens. Not built.
-- **`shelf_type` is not wired into the truck order** — math still uses `max_full_shelf` only. Water Bottle and Salt are now set to `half`.
+- **`shelf_type` is wired (v0.0.31).** `Product.shelf_cap` = `max_half_shelf` when `shelf_type == 'half'` (fallback `max_full_shelf // 2`), else `max_full_shelf`; `par_units`, `settle`, `keep_cases_for` and the dashboard capacity all use it. Water Bottle and Salt are currently `half`.
+- **No half fridge** — the refrigerated half shelf is the **Basic Fridge** (0.4 kWh, 1 owned); Double Fridge (0.8 kWh, 3 owned) is full. Dry half shelves: Product Shelf (Half) $175 — 1 owned.
 - **Soda has no velocity yet** — the 7 soda items never had a full opening+closing snapshot, so Auto keep leaves them at 1 case.
 - **`keep_cases` streak rule (still deferred)** — bump keep cases when an item sits on the not-found list several days running. The `keep_cases` field exists now (v0.0.25) but nothing auto-bumps on complaints.
 - **Day-of-week price/sales comparisons** (last week / month / quarter / year) — agreed in principle, not built. `day_counts.base_price/sell_price` snapshots are written at each close for exactly this.
@@ -217,6 +218,7 @@ A server was left running detached; its log is `/tmp/supermarket_together.log`. 
 17. v0.0.28 — `products.priced` flag so a brand-new item stays on the price-change list until its price is applied (kept in v0.0.29).
 18. v0.0.29 — inflation is cumulative: revert removed, bases back at the inflated values, Thursday report asks for every item.
 19. v0.0.30 — `routes._inflation_pending()`: the inflation banner only shows when that Thursday has no report yet.
+20. v0.0.31 — `shelf_type` wired: `Product.shelf_cap` drives par/settle/dashboard capacity; blank half capacity derives as `cap // 2` on save.
 
 ## User preferences
 - No comments in code. No god files. Separate UI / logic / data.

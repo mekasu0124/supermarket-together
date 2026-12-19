@@ -34,8 +34,14 @@ class Product(BaseModel):
         return self.on_shelf + self.in_storage + self.overflow
 
     @property
+    def shelf_cap(self) -> int:
+        if self.shelf_type == "half":
+            return self.max_half_shelf or (self.max_full_shelf or 0) // 2
+        return self.max_full_shelf or 0
+
+    @property
     def shelf_space(self) -> int:
-        return max((self.max_full_shelf or 0) - self.on_shelf, 0)
+        return max(self.shelf_cap - self.on_shelf, 0)
 
     @property
     def unit_profit(self) -> float:

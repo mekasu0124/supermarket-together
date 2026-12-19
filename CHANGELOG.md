@@ -5,6 +5,17 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.31] - 2026-12-19
+
+### Changed
+- **`shelf_type` now drives the shelf capacity math.** `Product.shelf_cap` =
+  `max_half_shelf` when `shelf_type == 'half'` (falls back to `max_full_shelf // 2`),
+  otherwise `max_full_shelf`. `par_units`, `settle`, `keep_cases_for` and the
+  dashboard capacity all use it, so flipping an item to half on the Inventory
+  page changes its par and its truck order.
+- Saving a product with a blank half-shelf capacity derives it as
+  `max_full_shelf // 2`.
+
 ## [0.0.30] - 2026-12-19
 
 ### Fixed

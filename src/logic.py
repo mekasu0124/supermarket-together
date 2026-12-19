@@ -45,7 +45,7 @@ def year_for(day_number: int, days_per_year: int = 365) -> int:
 
 def settle(p: Product, cases: int) -> Product:
     total = p.total + cases * p.qty_per_case
-    cap = p.max_full_shelf or 0
+    cap = p.shelf_cap
     floor = min(cap, total)
     rest = total - floor
     storage = rest // p.qty_per_case * p.qty_per_case
@@ -56,13 +56,13 @@ def settle(p: Product, cases: int) -> Product:
 
 def keep_cases_for(p: Product, avg_units: float) -> int:
     qpc = p.qty_per_case or 1
-    shelf_cases = max(1, -(-(p.max_full_shelf or 0) // qpc))
+    shelf_cases = max(1, -(-p.shelf_cap // qpc))
     want = -(-int(round(avg_units * COVER_DAYS)) // qpc) if avg_units > 0 else 1
     return max(1, min(want, shelf_cases))
 
 
 def par_units(p: Product) -> int:
-    return (p.max_full_shelf or 0) + max(p.keep_cases, 1) * p.qty_per_case
+    return p.shelf_cap + max(p.keep_cases, 1) * p.qty_per_case
 
 
 def cases_needed(p: Product) -> int:
