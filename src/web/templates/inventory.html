@@ -30,7 +30,7 @@
     {% set p = row.p %}
     <tr>
       <td>{{ p.name }}</td>
-      <td class="dim">{{ p.storage }}</td>
+      <td class="dim">{{ p.category }}</td>
       <td><input type="number" min="0" name="shelf_{{ p.sku }}" value="{{ p.on_shelf }}"></td>
       <td><input type="number" min="0" name="storage_{{ p.sku }}" value="{{ p.in_storage }}"></td>
       <td><input type="number" min="0" name="overflow_{{ p.sku }}" value="{{ p.overflow }}"></td>

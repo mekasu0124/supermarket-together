@@ -5,6 +5,21 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.12] - 2026-12-18
+
+### Added
+- New **dairy** category: Emmental Cheese, Gruyere Cheese, Skimmed Cheese,
+  Fruit Yogurt, Vanilla Yogurt (refrigerated, `r`). Milk Brick stays basic/dry.
+
+### Changed
+- Product display order now covers all 12 items: the 6 basic items, then the
+  five dairy items, then Milk Brick.
+- Inventory table's `Cat` column shows the product category (`basic` /
+  `dairy`) instead of the storage flag.
+- Product names "Fruit Yogurt" / "Vanilla Yogurt" (was "Yoghurt").
+- Counts and shelf capacities filled in for the 11 new-market items; floor
+  equals `max_full_shelf` (half = floor // 2); Vanilla Yogurt left at unknown.
+
 ## [0.0.11] - 2026-12-18
 
 ### Added

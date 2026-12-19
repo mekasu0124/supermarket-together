@@ -234,6 +234,12 @@ PRODUCT_ORDER = (
     "rice",
     "salt",
     "sugar",
+    "emmental_cheese",
+    "gruyere_cheese",
+    "skimmed_cheese",
+    "fruit_yoghurt",
+    "vanilla_yoghurt",
+    "milk_brick",
 )
 
 

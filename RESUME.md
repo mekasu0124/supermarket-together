@@ -7,7 +7,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.11, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.12, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
@@ -20,7 +20,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.11** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.12** in `pyproject.toml` + `CHANGELOG.md`.
 - Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
@@ -31,7 +31,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 ## Code map
 - `src/paths.py` — APP_DIR/ENV/CONFIG/DB/SEED paths, `AppConfig`, `ensure_home()`, `db_url()`
 - `src/models.py` — Pydantic `Product` (ceiling/overpriced/total/shelf_space/unit_profit props) and `Day` (day_number, date, revenue, expenses, customers, year, notes, profit prop)
-- `src/store.py` — SQLAlchemy: tables `products`, `days`, `day_counts`, `orders`, `not_found`, `too_expensive`, `price_changes`; `seed_from_json()`, `export_json()`, `list_products()`, `add_products()`, `save_products()`, `list_days()`, `add_day()`, `save_counts()`, `list_counts()`, `save_openings()`, `list_openings()`, `save_order()`, `list_orders()`, `save_complaints()`, `list_not_found()`, `list_too_expensive()`, `day_sales()`, `save_price_changes()`, `list_price_changes()`; `_migrate()` runs `ALTER TABLE` for `days.*` report/weekday columns and `day_counts.open_*`/price snapshot; `list_products()` sorts by `PRODUCT_ORDER = (pasta_penne, water_bottle, honey_cereals, rice, salt, sugar)` (display order, other skus alphabetically after)
+- `src/store.py` — SQLAlchemy: tables `products`, `days`, `day_counts`, `orders`, `not_found`, `too_expensive`, `price_changes`; `seed_from_json()`, `export_json()`, `list_products()`, `add_products()`, `save_products()`, `list_days()`, `add_day()`, `save_counts()`, `list_counts()`, `save_openings()`, `list_openings()`, `save_order()`, `list_orders()`, `save_complaints()`, `list_not_found()`, `list_too_expensive()`, `day_sales()`, `save_price_changes()`, `list_price_changes()`; `_migrate()` runs `ALTER TABLE` for `days.*` report/weekday columns and `day_counts.open_*`/price snapshot; `list_products()` sorts by `PRODUCT_ORDER` = the 12 items in the user's display order (pasta_penne … vanilla_yoghurt, milk_brick); unknown skus alphabetically after
 - `src/logic.py` — `markup_for`, `price_for`, `on_mark`, `grid_ceiling`, `order_cases`, `stock_value`, `expected_revenue`, `settle`, `cases_needed`, `truck_order`, `price_change`, `price_changes`, `base_price_changes`, `price_status`, `year_for`
 - `src/main.py` — `app = create_app()`; `main()` runs debug + reloader on 127.0.0.1:5000
 - `src/web/__init__.py` — factory, SECRET_KEY hardcoded (needed or flash() raises)
@@ -56,18 +56,23 @@ User is always **one day behind**: they enter data at the game's EOD.
 Started $5,000. Bought: 1 checkout ($1,000), 2 product shelves ($500), **2 storage shelves ($600 — this was the reconciliation gap)**, 18 cases of stock ($732.90). Then recycled 11 boxes (+$16.50).
 After selling 1 box 30ct rice moved shelf→floor: balance **$2,560.50** (at last report; user then continued step 1 EOD and has not re-reported balance).
 
-Current products (source of truth = `main.db`; `inventory.json` mirrors it):
-| sku | name | base | case | qpc | sell | max_full | max_half | on_shelf | in_storage |
-|---|---|---|---|---|---|---|---|---|---|
-| pasta_penne | Pasta Penne | 1.35 | 40.5 | 30 | 2.50 | 30 | 15 | 30 | 30 |
-| water_bottle | Water Bottle | 0.89 | 26.7 | 30 | 1.50 | 72 | 36 | 72 | 18 |
-| honey_cereals | Honey Cereals | 2.50 | 50.0 | 20 | 3.50 | 40 | 20 | 40 | 20 |
-| rice | Rice | 1.45 | 43.5 | 30 | 2.50 | 48 | 24 | 48 | 42 |
-| salt | Salt | 0.45 | 22.5 | 50 | 0.50 | 203 | 101 | 203 | 47 |
-| sugar | Sugar | 1.49 | 59.6 | 40 | 2.50 | 65 | 32 | 65 | 55 |
+Current products (source of truth = `main.db`; `inventory.json` mirrors it) — day 2 opening, 12 items:
+| sku | name | cat | storage | base | case | qpc | sell | max_full | max_half | floor | storage | overflow |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| pasta_penne | Pasta Penne | basic | d | 1.35 | 40.5 | 30 | 2.50 | 30 | 15 | 30 | 30 | 2 |
+| water_bottle | Water Bottle | basic | d | 0.89 | 26.7 | 30 | 1.50 | 72 | 36 | 72 | 30 | 19 |
+| honey_cereals | Honey Cereals | basic | d | 2.50 | 50.0 | 20 | 3.50 | 48 | 24 | 48 | 20 | 9 |
+| rice | Rice | basic | d | 1.45 | 43.5 | 30 | 2.50 | 48 | 24 | 48 | 30 | 10 |
+| salt | Salt | basic | d | 0.45 | 22.5 | 50 | 0.50 | 203 | 101 | 203 | 50 | 19 |
+| sugar | Sugar | basic | d | 1.49 | 59.6 | 40 | 2.50 | 65 | 32 | 65 | 40 | 20 |
+| emmental_cheese | Emmental Cheese | dairy | r | 1.83 | 146.4 | 80 | 3.00 | 162 | 81 | 162 | 80 | 78 |
+| gruyere_cheese | Gruyere Cheese | dairy | r | 2.25 | 180.0 | 80 | 3.00 | 162 | 81 | 162 | 80 | 78 |
+| skimmed_cheese | Skimmed Cheese | dairy | r | 2.35 | 188.0 | 80 | 3.50 | 162 | 81 | 162 | 80 | 78 |
+| fruit_yoghurt | Fruit Yogurt | dairy | r | 2.60 | 65.0 | 25 | 3.50 | 28 | 14 | 28 | 25 | 22 |
+| vanilla_yoghurt | Vanilla Yogurt | dairy | r | 3.95 | 98.75 | 25 | 5.50 | None | None | 0 | 0 | 0 |
+| milk_brick | Milk Brick | basic | d | 0.91 | 27.3 | 30 | 1.50 | 72 | 36 | 72 | 30 | 18 |
 
-All `storage="d"`. Total 670 units; cost $732.90; potential revenue $1,145.00; potential profit $412.10.
-`salt` and `sugar` have `max_half_shelf: null` in the exported JSON (user never filled those).
+`max_full_shelf` = floor (a 100%-full shelf); `max_half_shelf = floor // 2`. **Vanilla Yogurt counts/capacity were not supplied** (0/0/0, cap None) — fill at the next EOD step 1. Categories: `basic` and `dairy` (dairy = 3 cheeses + 2 yogurts, storage `r`); milk brick is `basic`/dry. `PRODUCT_ORDER` updated to the user's display order (pasta, water, honey, rice, salt, sugar, emmental, gruyere, skimmed, fruit yogurt, vanilla yogurt, milk brick). `openings(2)` snapshot re-saved for all 12. Total 1900 units.
 
 ## Pricing rule implemented (user's spec)
 - Cheap (≤$1.00 base) → 100% markup; expensive (≥$2.50) → 45%; linear between.
