@@ -5,6 +5,24 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.10] - 2026-12-18
+
+### Added
+- **Category** select on each add-item row (Dry / Refrigerated / Frozen) —
+  stored as the product's `storage` flag.
+- `Cat` column on the inventory table showing each item's category.
+
+### Changed
+- "+ 3 more rows" is now a form submit (`POST /inventory/more-rows`) that
+  keeps everything already typed in the add-item rows instead of resetting
+  them.
+- Emmental Cheese, Gruyere Cheese, Skimmed Cheese, Fruit Yoghurt and Vanilla
+  Yoghurt registered as refrigerated (`r`) in the database.
+- New items no longer redirect through the truck-order popup.
+
+### Removed
+- "Right now — truck order" popup after adding items.
+
 ## [0.0.9] - 2026-12-18
 
 ### Added

@@ -7,7 +7,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.8, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.10, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
@@ -20,7 +20,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.8** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.10** in `pyproject.toml` + `CHANGELOG.md`.
 - Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
@@ -121,8 +121,9 @@ Future: the "Last Year/Quarter/Month/Week, same weekday price vs sales" windows 
 
 ## Inventory page (merged Stock + Prices, 2026-12-18)
 `/inventory` — one editable table, one Save: on_shelf, in_storage, overflow, **max_full_shelf (`cap_*`)**, **max_half_shelf (`half_*`)**, base_price, sell_price; read-only columns free space, order cases, ceiling, profit, margin, status. Buttons: Save, Auto-price all (`/inventory/auto`).
-Below it an **Add items** form (`/inventory/add`) — **multiple rows at once** (`blank_rows`, default 3, `?rows=N` adds more via "+ 3 more rows" link, max 12). Fields per row (v0.0.9, only four): `name_i`, `base_price_i` (Price/Unit), `case_price_i` (blank → unit × qty), `qty_per_case_i`. Capacity and counts are NOT asked (unknown until the next EOD): `max_full_shelf`/`max_half_shelf` stay `None`, counts 0. There are no SKUs in the game: `sku` is derived from the name (`routes.slug_for`: lowercase, spaces→underscores) and only used internally. `sell_price = price_for(base)`, ceiling = 2×base−0.01, category `basic`, storage `d`.
-POST renders **the same `/inventory` page** (no redirect) and opens a **"Right now — truck order"** modal (`order_lines=truck_order(new_products)`, `.modal.open`), listing cases/units/cost/after (after shows "—" when capacity is unknown, with a note: one case each until the next EOD). Blank-name rows are skipped; duplicate names flash and are skipped. `store.add_products()` inserts all and re-exports `inventory.json` once.
+Below it an **Add items** form (`/inventory/add`) — **multiple rows at once** (default 3). Fields per row (v0.0.10): `name_i`, `base_price_i` (Price/Unit), `case_price_i` (blank → unit × qty), `qty_per_case_i`, `storage_i` (Dry/Refrigerated/Frozen select). Capacity and counts are NOT asked (unknown until the next EOD): `max_full_shelf`/`max_half_shelf` stay `None`, counts 0.
+"+ 3 more rows" is a submit button (`POST /inventory/more-rows`) that preserves typed values — drafts are rebuilt from the form via `_draft_from_form`/`_draft_indices` and re-rendered (max 15 rows). The truck-order popup was removed in v0.0.10. There are no SKUs in the game: `sku` is derived from the name (`routes.slug_for`: lowercase, spaces→underscores) and only used internally. `sell_price = price_for(base)`, ceiling = 2×base−0.01, category `basic`, storage `d`.
+POST redirects to `/inventory`. Blank-name rows are skipped; duplicate names flash and are skipped. `store.add_products()` inserts all and re-exports `inventory.json` once.
 **Capacity is captured at EOD step 1**: `eod_count.html` has a `Max shelf` input per item (`cap_{sku}`, blank = unknown). `_counts_from_form` reads it and sets `max_full_shelf` + `max_half_shelf = cap // 2`. The cap is carried through every later wizard step as hidden `cap_`/`after_cap_` inputs (`truck_order` lines include `cap`).
 New products sort after the six known SKUs (see `PRODUCT_ORDER`).
 CSS: `table.wide` is `table-layout: fixed` with a 180px first (Item) column so names no longer slide under On shelf; every cell `white-space: nowrap`.

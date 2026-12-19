@@ -110,25 +110,55 @@ def _inventory_rows():
 
 
 ADD_ROW_DEFAULT = 3
+ADD_ROW_MAX = 15
 
 
-def _render_inventory(blank_rows: int = ADD_ROW_DEFAULT, order_lines=None):
+def _draft_from_form(form, i):
+    return {
+        "name": form.get(f"name_{i}") or "",
+        "base_price": form.get(f"base_price_{i}") or "",
+        "case_price": form.get(f"case_price_{i}") or "",
+        "qty_per_case": form.get(f"qty_per_case_{i}") or "",
+        "storage": form.get(f"storage_{i}") or "d",
+    }
+
+
+def _draft_indices(form):
+    return sorted(
+        int(k.split("_")[-1])
+        for k in form
+        if k.startswith("name_") and k.split("_")[-1].isdigit()
+    )
+
+
+def _render_inventory(drafts):
     return render_template(
         "inventory.html",
         rows=_inventory_rows(),
-        blank_rows=range(blank_rows),
-        order_lines=order_lines or [],
-        order_total=round(sum(l["cost"] for l in (order_lines or [])), 2),
+        drafts=drafts,
     )
+
+
+def _blank_drafts(count: int = ADD_ROW_DEFAULT):
+    return [_draft_from_form({}, 0) for _ in range(count)]
 
 
 @bp.get("/inventory")
 def inventory():
     try:
-        blank_rows = int(request.args.get("rows") or ADD_ROW_DEFAULT)
+        count = int(request.args.get("rows") or ADD_ROW_DEFAULT)
     except ValueError:
-        blank_rows = ADD_ROW_DEFAULT
-    return _render_inventory(max(1, min(blank_rows, 12)))
+        count = ADD_ROW_DEFAULT
+    return _render_inventory(_blank_drafts(max(1, min(count, ADD_ROW_MAX))))
+
+
+@bp.post("/inventory/more-rows")
+def inventory_more_rows():
+    form = request.form
+    drafts = [_draft_from_form(form, i) for i in _draft_indices(form)]
+    extra = max(1, min(int(form.get("extra_rows") or 3), ADD_ROW_MAX - len(drafts)))
+    drafts.extend(_blank_drafts(extra))
+    return _render_inventory(drafts)
 
 
 @bp.post("/inventory")
@@ -164,11 +194,8 @@ def slug_for(name: str) -> str:
 def inventory_add():
     form = request.form
     existing = {p.sku for p in store.list_products()}
-    indices = sorted(
-        int(k.split("_")[-1]) for k in form if k.startswith("name_") and k.split("_")[-1].isdigit()
-    )
     new_products = []
-    for i in indices:
+    for i in _draft_indices(form):
         name = (form.get(f"name_{i}") or "").strip()
         if not name:
             continue
@@ -191,7 +218,7 @@ def inventory_add():
                 sku=sku,
                 name=name,
                 category="basic",
-                storage="d",
+                storage=form.get(f"storage_{i}") or "d",
                 base_price=base_price,
                 case_price=case_price,
                 qty_per_case=qty_per_case,
@@ -205,7 +232,7 @@ def inventory_add():
 
     store.add_products(new_products)
     flash(f"{len(new_products)} item(s) added", "ok")
-    return _render_inventory(order_lines=truck_order(new_products))
+    return redirect(url_for("main.inventory"))
 
 
 @bp.post("/inventory/auto")

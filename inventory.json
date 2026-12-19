@@ -10,8 +10,8 @@
             "max_full_shelf": 30,
             "max_half_shelf": 15,
             "on_shelf": 30,
-            "in_storage": 12,
-            "overflow": 0
+            "in_storage": 30,
+            "overflow": 2
         },
         "water_bottle": {
             "name": "Water Bottle",
@@ -23,8 +23,8 @@
             "max_full_shelf": 72,
             "max_half_shelf": 36,
             "on_shelf": 72,
-            "in_storage": 12,
-            "overflow": 0
+            "in_storage": 30,
+            "overflow": 19
         },
         "honey_cereals": {
             "name": "Honey Cereals",
@@ -36,8 +36,8 @@
             "max_full_shelf": 48,
             "max_half_shelf": 24,
             "on_shelf": 48,
-            "in_storage": 12,
-            "overflow": 0
+            "in_storage": 20,
+            "overflow": 9
         },
         "rice": {
             "name": "Rice",
@@ -49,8 +49,8 @@
             "max_full_shelf": 48,
             "max_half_shelf": 24,
             "on_shelf": 48,
-            "in_storage": 12,
-            "overflow": 0
+            "in_storage": 30,
+            "overflow": 10
         },
         "salt": {
             "name": "Salt",
@@ -62,8 +62,8 @@
             "max_full_shelf": 203,
             "max_half_shelf": 101,
             "on_shelf": 203,
-            "in_storage": 12,
-            "overflow": 0
+            "in_storage": 50,
+            "overflow": 19
         },
         "sugar": {
             "name": "Sugar",
@@ -75,20 +75,85 @@
             "max_full_shelf": 65,
             "max_half_shelf": 32,
             "on_shelf": 65,
-            "in_storage": 12,
+            "in_storage": 40,
+            "overflow": 20
+        },
+        "emmental_cheese": {
+            "name": "Emmental Cheese",
+            "storage": "r",
+            "base_price": 1.83,
+            "case_price": 146.4,
+            "qty_per_case": 80,
+            "sell_price": 3.0,
+            "max_full_shelf": null,
+            "max_half_shelf": null,
+            "on_shelf": 0,
+            "in_storage": 0,
             "overflow": 0
         },
-        "coca_cola": {
-            "name": "Coca Cola",
+        "fruit_yoghurt": {
+            "name": "Fruit Yoghurt",
+            "storage": "r",
+            "base_price": 2.6,
+            "case_price": 65.0,
+            "qty_per_case": 25,
+            "sell_price": 3.5,
+            "max_full_shelf": null,
+            "max_half_shelf": null,
+            "on_shelf": 0,
+            "in_storage": 0,
+            "overflow": 0
+        },
+        "gruyere_cheese": {
+            "name": "Gruyere Cheese",
+            "storage": "r",
+            "base_price": 2.25,
+            "case_price": 180.0,
+            "qty_per_case": 80,
+            "sell_price": 3.0,
+            "max_full_shelf": null,
+            "max_half_shelf": null,
+            "on_shelf": 0,
+            "in_storage": 0,
+            "overflow": 0
+        },
+        "milk_brick": {
+            "name": "Milk Brick",
             "storage": "d",
-            "base_price": 1.2,
-            "case_price": 14.4,
-            "qty_per_case": 12,
-            "sell_price": 2.0,
-            "max_full_shelf": 24,
-            "max_half_shelf": 12,
-            "on_shelf": 24,
-            "in_storage": 12,
+            "base_price": 0.91,
+            "case_price": 27.3,
+            "qty_per_case": 30,
+            "sell_price": 1.5,
+            "max_full_shelf": null,
+            "max_half_shelf": null,
+            "on_shelf": 0,
+            "in_storage": 0,
+            "overflow": 0
+        },
+        "skimmed_cheese": {
+            "name": "Skimmed Cheese",
+            "storage": "r",
+            "base_price": 2.35,
+            "case_price": 188.0,
+            "qty_per_case": 80,
+            "sell_price": 3.5,
+            "max_full_shelf": null,
+            "max_half_shelf": null,
+            "on_shelf": 0,
+            "in_storage": 0,
+            "overflow": 0
+        },
+        "vanilla_yoghurt": {
+            "name": "Vanilla Yoghurt",
+            "storage": "r",
+            "base_price": 3.95,
+            "case_price": 98.75,
+            "qty_per_case": 25,
+            "sell_price": 5.5,
+            "max_full_shelf": null,
+            "max_half_shelf": null,
+            "on_shelf": 0,
+            "in_storage": 0,
             "overflow": 0
         }
     }
