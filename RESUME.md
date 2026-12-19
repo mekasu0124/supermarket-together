@@ -7,7 +7,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.13, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — v0.0.14, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
 - `inventory.json` — seed/export of the 6 products (see below)
 - `fixtures.json` — 13 fixture prices the user supplied
@@ -20,7 +20,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
 - Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
-- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.13** in `pyproject.toml` + `CHANGELOG.md`.
+- Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.14** in `pyproject.toml` + `CHANGELOG.md`.
 - Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
 
 ## Data files (outside workspace)
@@ -41,7 +41,7 @@ User is always **one day behind**: they enter data at the game's EOD.
 
 ## Game facts learned (do not re-derive)
 - Currency $. Store hours 08:00–22:30. 1 sec = 1 min in game.
-- **Every Thursday** base prices inflate → user must reprice.
+- **Every Thursday at 08:00** base prices inflate → user must reprice. `logic.is_inflation_day(n) = n % 7 == 4` (day 1 = Mon, so 4, 11, 18… are Thursdays). Amount: `U(0.05,0.15)+U(0.04,0.08) = day/40` per tier, rounded 2dp; only ever goes up; a growing prefix of the 55 tiers inflates ~3-4 tiers/week, all 55 from day 109 (week 16). Selling prices do NOT auto-update.
 - Customer complaint rule: **price ≥ 2× base** = chance of not buying. Ceiling = 2× base − $0.01.
 - Shelf counters: red = on shelf, green = in storage, yellow = overflow (boxes on floor).
 - Recycling boxes: **$1.50/box**; buyback $8/box.
@@ -92,6 +92,8 @@ Current products (source of truth = `main.db`; `inventory.json` mirrors it) — 
 6. `POST /eod/confirm` — saves `day_counts` (step-1 counts + base/sell price snapshot), `not_found` + `too_expensive` tables, `orders`, day row (with `weekday`, totals summed from the complaint tables), `products` ← after counts **with the checked base prices**, `openings` for day N+1, and `price_changes` = `base_price_changes(old, bases)` + `price_changes(after, complaints)`.
 
 **Base price is immutable outside the game:** the `/inventory` page shows base price and ceiling read-only (no `base_*` inputs); base only changes via the EOD price-check screen. The Add-item form still takes a base for a new product. `logic.base_price_changes(products, bases)` emits a price change when a base moved AND `price_for(new_base) != sell_price`, reason `base X → Y`. `logic.price_status(p)` shared by `/inventory` and the price-check screen.
+
+**Thursday inflation alert (v0.0.14):** dashboard + inventory banner when the next day to open is a Thursday; Start Day Report popup repeats it; EOD step 4 price-check warns when the day being closed was a Thursday (`weekday == 3`). The actual price-change rows come from entering the new base prices in EOD step 4 (`base_price_changes`).
 
 **Start Day Report (dashboard card + `:target` popup, no JS):** dashboard shows a clickable card "Start day report — N price changes" (pending count). Popup lists Item / From / To / Why / Done, ordered pending-first then newest day first (`store.list_price_changes(pending_first=True)`), with a Mark done button (`POST /price-changes/done`). Adding new items also creates price changes (reason "new item", old — → suggested sell) and shows a notice banner on `/inventory` with Go to list (dashboard popup) and Mark done buttons.
 

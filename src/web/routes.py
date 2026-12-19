@@ -4,9 +4,11 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from .. import store
 from ..logic import (
+    INFLATION_WEEKDAY,
     WEEKDAYS,
     base_price_changes,
     expected_revenue,
+    is_inflation_day,
     order_cases,
     price_changes,
     price_for,
@@ -69,6 +71,8 @@ def dashboard():
         next_number=next_number,
         next_weekday=next_weekday,
         weekdays=WEEKDAYS,
+        inflation_day=is_inflation_day(next_number),
+        inflation_label=WEEKDAYS[INFLATION_WEEKDAY],
         top_sold=top_sold,
         total_sold=sum(sold.values()),
         stock=stock,
@@ -134,12 +138,16 @@ def _draft_indices(form):
 
 def _render_inventory(drafts, new_items=None):
     pending = [c for c in store.list_price_changes(pending_first=True) if not c["done"]]
+    days = store.list_days()
+    next_number = max((d.day_number for d in days), default=0) + 1
     return render_template(
         "inventory.html",
         rows=_inventory_rows(),
         drafts=drafts,
         new_items=new_items or [],
         pending_changes=len(pending),
+        inflation_day=is_inflation_day(next_number),
+        inflation_label=WEEKDAYS[INFLATION_WEEKDAY],
     )
 
 

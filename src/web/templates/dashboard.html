@@ -7,6 +7,12 @@
   Day {{ next_number }} ({{ weekdays[next_weekday] }}) ready to open
 </p>
 
+{% if inflation_day %}
+<div class="flash warn notice">
+  <span><strong>{{ inflation_label }} inflation day</strong> — base prices went up at 08:00 and never come back down. Recheck the base prices in game and reprice before opening.</span>
+</div>
+{% endif %}
+
 <div class="cards" style="grid-template-columns: repeat(6, 1fr)">
   <div class="card"><div class="label">Stock value</div><div class="value">${{ '{:,.2f}'.format(stock) }}</div></div>
   <div class="card"><div class="label">Potential revenue</div><div class="value ok">${{ '{:,.2f}'.format(revenue) }}</div></div>
@@ -24,6 +30,9 @@
   <div class="modal-body">
     <a class="modal-close" href="#">&times;</a>
     <h2>Start day report — price changes</h2>
+    {% if inflation_day %}
+    <p class="warn"><strong>{{ inflation_label }} inflation day</strong> — base prices rose at 08:00. Reprice in game after setting the new bases.</p>
+    {% endif %}
     {% if changes %}
     <table>
       <thead><tr><th>Item</th><th class="num">From</th><th class="num">To</th><th>Why</th><th>Done</th></tr></thead>

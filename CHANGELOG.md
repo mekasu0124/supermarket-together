@@ -5,6 +5,25 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.14] - 2026-12-19
+
+### Added
+- Thursday inflation alert: `logic.is_inflation_day(day_number)` (`day % 7 == 4`,
+  the game inflates base prices every Thursday at 08:00 and never down).
+  The dashboard and the inventory page warn when the day about to open is a
+  Thursday, the Start Day Report popup repeats it, and EOD step 4 (price
+  check) shows the warning when the day being closed was a Thursday.
+
+### Changed
+- Day-1 price changes marked done for the 6 basic items; the 6 new items
+  (3 cheeses, 2 yogurts, milk brick) left pending so the widget lists them.
+
+### Notes (game mechanics, from user screenshots)
+- 55 inflation tiers, all start at 1.00; each Thursday a growing prefix gets a
+  random increment `U(0.05, 0.15) + U(0.04, 0.08) = day/40`, rounded to 2dp.
+- Prefix expands ~3-4 tiers/week; all 55 hit from day 109 (week 16).
+- Selling prices do not auto-update — reprice manually before opening.
+
 ## [0.0.13] - 2026-12-18
 
 ### Added

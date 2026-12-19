@@ -6,6 +6,11 @@ CHEAP = 1.00
 EXPENSIVE = 2.50
 STEP = 0.50
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+INFLATION_WEEKDAY = 3
+
+
+def is_inflation_day(day_number: int) -> bool:
+    return day_number % 7 == 4
 
 
 def grid_ceiling(base_price: float) -> float:

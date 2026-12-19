@@ -3,6 +3,11 @@
 {% block body %}
 <h1>End of day — step 4: price check</h1>
 <p class="sub">Day {{ next_number }} ({{ weekdays[weekday] }}). Base prices only change when the game changes them. Update a base here if it moved, and set sell prices in game to the suggested column.</p>
+{% if weekday == 3 %}
+<div class="flash warn notice">
+  <span><strong>Thursday inflation day</strong> — base prices rose at 08:00 and never come back down. Update every base that moved.</span>
+</div>
+{% endif %}
 
 <form method="post" action="{{ url_for('main.eod_report') }}">
 <input type="hidden" name="day_number" value="{{ next_number }}">
