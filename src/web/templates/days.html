@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Days{% endblock %}
+{% block body %}
+<h1>Days</h1>
+<p class="sub">History of every closed day. Days are closed through the EOD wizard — <a href="{{ url_for('main.eod') }}">open it</a>.</p>
+
+<div class="cards">
+  <div class="card"><div class="label">Total income</div><div class="value">${{ '{:,.2f}'.format(total_revenue) }}</div></div>
+  <div class="card"><div class="label">Total costs</div><div class="value {{ 'bad' if total_expenses }}">${{ '{:,.2f}'.format(total_expenses) }}</div></div>
+  <div class="card"><div class="label">Balance</div><div class="value {{ 'ok' if total_revenue - total_expenses >= 0 else 'bad' }}">${{ '{:,.2f}'.format(total_revenue - total_expenses) }}</div></div>
+  <div class="card"><div class="label">Days closed</div><div class="value">{{ days|length }}</div></div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th class="num">Day</th>
+      <th>Weekday</th>
+      <th class="num">Income</th>
+      <th class="num">Costs</th>
+      <th class="num">Balance</th>
+      <th class="num">Customers</th>
+      <th class="num">Units sold</th>
+      <th class="num">Not found</th>
+      <th class="num">Too expensive</th>
+      <th class="num">Robbed</th>
+      <th class="num">Filth</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for d in days %}
+    <tr>
+      <td class="num">{{ d.day_number }}</td>
+      <td>{{ weekdays[d.weekday] }}</td>
+      <td class="num">{{ '{:,.2f}'.format(d.revenue) }}</td>
+      <td class="num">{{ '{:,.2f}'.format(d.expenses) }}</td>
+      <td class="num {{ 'ok' if d.balance >= 0 else 'bad' }}">{{ '{:,.2f}'.format(d.balance) }}</td>
+      <td class="num">{{ d.customers }}</td>
+      <td class="num">{{ units_sold.get(d.day_number, 0) }}</td>
+      <td class="num {{ 'warn' if d.not_found }}">{{ d.not_found }}</td>
+      <td class="num {{ 'warn' if d.too_expensive }}">{{ d.too_expensive }}</td>
+      <td class="num">{{ d.times_robbed }}</td>
+      <td class="num">{{ d.filthiness }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="11" class="dim">No days closed yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

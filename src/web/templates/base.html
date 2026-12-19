@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · Supermarket Together</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <span class="brand">Supermarket Together</span>
+  <nav>
+    <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if request.endpoint == 'main.dashboard' }}">Dashboard</a>
+    <a href="{{ url_for('main.inventory') }}" class="{{ 'active' if request.endpoint == 'main.inventory' }}">Inventory</a>
+    <a href="{{ url_for('main.eod') }}" class="{{ 'active' if request.endpoint == 'main.eod' }}">EOD</a>
+    <a href="{{ url_for('main.days') }}" class="{{ 'active' if request.endpoint == 'main.days' }}">Days</a>
+    <a href="{{ url_for('main.yearly') }}" class="{{ 'active' if request.endpoint == 'main.yearly' }}">Yearly</a>
+  </nav>
+</header>
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    <div class="flash {{ category }}">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

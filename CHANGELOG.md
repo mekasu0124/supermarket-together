@@ -1,0 +1,105 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Versioning starts at `0.0.1` and steps by `0.0.1`.
+
+## [0.0.8] - 2026-12-18
+
+### Added
+- Multi-row "Add items" form on `/inventory` (up to 12 rows, "+ 3 more" link)
+  with item name, price/unit, price/case, qty/case, max full shelf, max half
+  shelf (defaults to half of full), and floor / storage / overflow counts.
+- "Right now — truck order" popup after adding items: case counts, units, cost
+  and resulting floor / storage / overflow per new item.
+
+### Changed
+- Days tab is read-only history (removed the leftover end-of-day form, which
+  duplicated the EOD wizard without the report fields); days are closed only
+  through `/eod`.
+- Inventory table: fixed layout with a 180px item column so long names no
+  longer overlap the next column; all cells nowrap.
+- Base price and price ceiling are read-only on the inventory page — base only
+  changes through the EOD price check (the game changes it).
+- EOD wizard step 4 is a price check screen (`/eod/prices`): per-item base
+  price input, read-only ceiling, sell now, suggested price and status.
+- Truck order target: `cases = ceil(max(0, (cap + qty_per_case) − total) / qty)`.
+
+### Removed
+- Dead code: `restock_from_storage`, `sold_between`, `store.add_product`,
+  `store.save_product`, `store.delete_day`, `store.list_day_prices`,
+  `store.list_complaints`, `routes._fmt`, `routes.f1_cost`, unused
+  `prev_counts` in the yearly view.
+
+### Infrastructure
+- Public GitHub repository with `main` and `dev` branches.
+- Added README.md, CHANGELOG.md, LICENSE (MIT), .gitignore.
+
+## [0.0.7] - 2026-12-18
+
+### Added
+- Inventory page merges Stock and Prices into a single editable table.
+- Add-item form with name, base price, case quantity and shelf capacities;
+  case price, sell price and ceiling are computed automatically (no SKUs in
+  the game — the internal key is derived from the item name).
+
+### Changed
+- Dashboard reimagined as a summary only (no per-item inventory table):
+  cards, inventory and finance panels, last day sales, needs-attention list,
+  Start Day Report card with popup.
+
+## [0.0.6] - 2026-12-18
+
+### Added
+- Start Day Report: dashboard card and popup listing price changes for the
+  next day (item, from → to, why) generated when a day closes.
+- `price_changes` table; per-item `not_found` and `too_expensive` complaint
+  tables populated on EOD step 3.
+- Weekday select on EOD step 1 (Mon–Sun, prefilled from the last closed day).
+- Report fields now include the per-item board complaint lists; franchise
+  level and experience fields removed.
+
+### Changed
+- EOD wizard grew to four screens: replenishment → truck order → board
+  complaints → report.
+- Cleared the old day-1 draft and started the day-1 close from accurate
+  starting counts.
+
+## [0.0.5] - 2026-12-18
+
+### Added
+- Truck order per the documented process: full shelf, at least one case in
+  storage, overflow only as unavoidable remainder.
+- `settle()` — floor = min(cap, total), storage = whole cases of the
+  remainder, overflow = loose remainder.
+- EOD restock counts screen collects floor / storage / overflow after the
+  truck order.
+
+### Changed
+- Products display in a fixed order (pasta, water, cereal, rice, salt, sugar).
+
+## [0.0.4] - 2026-12-18
+
+### Added
+- EOD wizard three-step flow: replenishment counts → truck order → report.
+- `orders` table; stock rolled forward after day close.
+
+## [0.0.3] - 2026-12-18
+
+### Added
+- Flask conversion: dashboard, stock, prices, days, yearly pages.
+- Customers and yearly summaries; EOD flow with truck order.
+
+## [0.0.2] - 2026-12-18
+
+### Added
+- Product data for the six starting items; `inventory.json` seed/export;
+  pricing rule (markup by base price, 2× base ceiling, $0.50 grid);
+  `fixtures.json` with fixture prices; PySide6 desktop app.
+
+## [0.0.1] - 2026-12-18
+
+### Added
+- Initial project setup: product model, pricing logic, starting inventory
+  data read from in-game screenshots.

@@ -1,0 +1,73 @@
+{
+    "checkout": {
+        "name": "Checkout (belt + cashier)",
+        "price": 1000,
+        "category": "checkout"
+    },
+    "self_checkout": {
+        "name": "Self Checkout",
+        "price": 2500,
+        "category": "checkout"
+    },
+    "storage_shelf": {
+        "name": "Storage Shelf",
+        "price": 300,
+        "category": "storage"
+    },
+    "product_shelf": {
+        "name": "Product Shelf",
+        "price": 250,
+        "category": "shelf",
+        "storage": "d"
+    },
+    "product_shelf_half": {
+        "name": "Product Shelf (half)",
+        "price": 125,
+        "category": "shelf",
+        "storage": "d"
+    },
+    "pegboard_shelf": {
+        "name": "Pegboard Shelf",
+        "price": 325,
+        "category": "shelf"
+    },
+    "corner_shelf": {
+        "name": "Corner Shelf",
+        "price": null,
+        "category": "shelf"
+    },
+    "produce_shelf": {
+        "name": "Produce Shelf",
+        "price": 300,
+        "category": "shelf"
+    },
+    "produce_shelf_half": {
+        "name": "Produce Shelf (half)",
+        "price": 175,
+        "category": "shelf"
+    },
+    "fridge": {
+        "name": "Basic Fridge",
+        "price": 350,
+        "category": "cold",
+        "storage": "r"
+    },
+    "fridge_double": {
+        "name": "Double Fridge",
+        "price": 600,
+        "category": "cold",
+        "storage": "r"
+    },
+    "freezer": {
+        "name": "Freezer",
+        "price": 350,
+        "category": "cold",
+        "storage": "f"
+    },
+    "freezer_standing": {
+        "name": "Standing Freezer",
+        "price": 1400,
+        "category": "cold",
+        "storage": "f"
+    }
+}

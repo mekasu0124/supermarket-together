@@ -1,0 +1,108 @@
+{
+    "basic": {
+        "pasta_penne": {
+            "name": "Pasta Penne",
+            "storage": "d",
+            "base_price": 1.35,
+            "case_price": 40.5,
+            "qty_per_case": 30,
+            "sell_price": 2.5,
+            "max_full_shelf": 30,
+            "max_half_shelf": 15,
+            "on_shelf": 30,
+            "in_storage": 30,
+            "overflow": 2
+        },
+        "water_bottle": {
+            "name": "Water Bottle",
+            "storage": "d",
+            "base_price": 0.89,
+            "case_price": 26.7,
+            "qty_per_case": 30,
+            "sell_price": 1.5,
+            "max_full_shelf": 72,
+            "max_half_shelf": 36,
+            "on_shelf": 72,
+            "in_storage": 30,
+            "overflow": 19
+        },
+        "honey_cereals": {
+            "name": "Honey Cereals",
+            "storage": "d",
+            "base_price": 2.5,
+            "case_price": 50.0,
+            "qty_per_case": 20,
+            "sell_price": 3.5,
+            "max_full_shelf": 48,
+            "max_half_shelf": 24,
+            "on_shelf": 48,
+            "in_storage": 20,
+            "overflow": 9
+        },
+        "rice": {
+            "name": "Rice",
+            "storage": "d",
+            "base_price": 1.45,
+            "case_price": 43.5,
+            "qty_per_case": 30,
+            "sell_price": 2.5,
+            "max_full_shelf": 48,
+            "max_half_shelf": 24,
+            "on_shelf": 48,
+            "in_storage": 30,
+            "overflow": 10
+        },
+        "salt": {
+            "name": "Salt",
+            "storage": "d",
+            "base_price": 0.45,
+            "case_price": 22.5,
+            "qty_per_case": 50,
+            "sell_price": 0.5,
+            "max_full_shelf": 203,
+            "max_half_shelf": 101,
+            "on_shelf": 203,
+            "in_storage": 50,
+            "overflow": 19
+        },
+        "sugar": {
+            "name": "Sugar",
+            "storage": "d",
+            "base_price": 1.49,
+            "case_price": 59.6,
+            "qty_per_case": 40,
+            "sell_price": 2.5,
+            "max_full_shelf": 65,
+            "max_half_shelf": 32,
+            "on_shelf": 65,
+            "in_storage": 40,
+            "overflow": 20
+        },
+        "coca_cola": {
+            "name": "Coca Cola",
+            "storage": "d",
+            "base_price": 1.2,
+            "case_price": 14.4,
+            "qty_per_case": 12,
+            "sell_price": 2.0,
+            "max_full_shelf": 36,
+            "max_half_shelf": 18,
+            "on_shelf": 0,
+            "in_storage": 0,
+            "overflow": 0
+        },
+        "potato_chips": {
+            "name": "Potato Chips",
+            "storage": "d",
+            "base_price": 2.5,
+            "case_price": 50.0,
+            "qty_per_case": 20,
+            "sell_price": 3.5,
+            "max_full_shelf": 60,
+            "max_half_shelf": 30,
+            "on_shelf": 10,
+            "in_storage": 25,
+            "overflow": 4
+        }
+    }
+}

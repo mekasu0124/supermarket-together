@@ -1,0 +1,539 @@
+from datetime import date
+
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+
+from .. import store
+from ..logic import (
+    WEEKDAYS,
+    base_price_changes,
+    expected_revenue,
+    order_cases,
+    price_changes,
+    price_for,
+    price_status,
+    stock_value,
+    truck_order,
+    year_for,
+)
+from ..models import Day, Product
+from ..paths import load_config
+
+bp = Blueprint("main", __name__)
+
+
+@bp.get("/")
+def dashboard():
+    products = store.list_products()
+    days = store.list_days()
+    latest = days[0] if days else None
+    next_number = latest.day_number + 1 if latest else 1
+    next_weekday = (latest.weekday + 1) % 7 if latest else 0
+
+    sold = store.day_sales(latest.day_number) if latest else {}
+    names = {p.sku: p.name for p in products}
+    top_sold = sorted(
+        ((names.get(sku, sku), qty) for sku, qty in sold.items() if qty),
+        key=lambda kv: kv[1],
+        reverse=True,
+    )[:3]
+
+    stock = stock_value(products)
+    revenue = expected_revenue(products)
+    orders = store.list_orders()
+    changes = store.list_price_changes(latest.day_number) if latest else []
+
+    capacity = sum(p.max_full_shelf or 0 for p in products)
+    on_shelf = sum(p.on_shelf for p in products)
+    attention = []
+    for p in products:
+        if p.total == 0:
+            attention.append((p.name, "sold out", "bad"))
+        elif p.in_storage < p.qty_per_case:
+            attention.append((p.name, "under one case in storage", "warn"))
+        if p.overpriced:
+            attention.append((p.name, "price at or above 2× base", "bad"))
+    overflow_items = [p for p in products if p.overflow]
+    if overflow_items:
+        attention.append(
+            (
+                "Overflow",
+                f"{sum(p.overflow for p in overflow_items)} units on the floor "
+                f"across {len(overflow_items)} item{'s' if len(overflow_items) != 1 else ''}",
+                "warn",
+            )
+        )
+
+    return render_template(
+        "dashboard.html",
+        latest=latest,
+        next_number=next_number,
+        next_weekday=next_weekday,
+        weekdays=WEEKDAYS,
+        top_sold=top_sold,
+        total_sold=sum(sold.values()),
+        stock=stock,
+        revenue=revenue,
+        profit=round(revenue - stock, 2),
+        order_total=round(sum(o["cost"] for o in orders), 2),
+        changes=changes,
+        names=names,
+        days_closed=len(days),
+        capacity=capacity,
+        on_shelf=on_shelf,
+        fill_pct=round(on_shelf / capacity * 100) if capacity else 0,
+        in_storage=sum(p.in_storage for p in products),
+        overflow=sum(p.overflow for p in products),
+        total_units=sum(p.total for p in products),
+        sold_out=sum(1 for p in products if p.total == 0),
+        overpriced=sum(1 for p in products if p.overpriced),
+        all_revenue=round(sum(d.revenue for d in days), 2),
+        all_costs=round(sum(d.expenses for d in days), 2),
+        attention=attention,
+    )
+
+
+def _inventory_rows():
+    rows = []
+    for p in store.list_products():
+        rows.append(
+            {
+                "p": p,
+                "to_shelf": min(p.shelf_space, p.in_storage),
+                "cases": order_cases(p),
+                "margin": round((p.sell_price - p.base_price) / p.base_price * 100)
+                if p.base_price
+                else 0,
+                "status": price_status(p),
+            }
+        )
+    return rows
+
+
+ADD_ROW_DEFAULT = 3
+
+
+def _render_inventory(blank_rows: int = ADD_ROW_DEFAULT, order_lines=None):
+    return render_template(
+        "inventory.html",
+        rows=_inventory_rows(),
+        blank_rows=range(blank_rows),
+        order_lines=order_lines or [],
+        order_total=round(sum(l["cost"] for l in (order_lines or [])), 2),
+    )
+
+
+@bp.get("/inventory")
+def inventory():
+    try:
+        blank_rows = int(request.args.get("rows") or ADD_ROW_DEFAULT)
+    except ValueError:
+        blank_rows = ADD_ROW_DEFAULT
+    return _render_inventory(max(1, min(blank_rows, 12)))
+
+
+@bp.post("/inventory")
+def inventory_save():
+    products = store.list_products()
+    try:
+        updated = [
+            p.model_copy(
+                update={
+                    "on_shelf": int(request.form[f"shelf_{p.sku}"]),
+                    "in_storage": int(request.form[f"storage_{p.sku}"]),
+                    "overflow": int(request.form[f"overflow_{p.sku}"]),
+                    "sell_price": float(request.form[f"sell_{p.sku}"]),
+                    "max_full_shelf": int(request.form[f"cap_{p.sku}"] or 0) or None,
+                    "max_half_shelf": int(request.form[f"half_{p.sku}"] or 0) or None,
+                }
+            )
+            for p in products
+        ]
+    except (KeyError, ValueError):
+        flash("Counts must be whole numbers and prices must be numbers", "error")
+        return redirect(url_for("main.inventory"))
+    store.save_products(updated)
+    flash("Inventory updated", "ok")
+    return redirect(url_for("main.inventory"))
+
+
+def slug_for(name: str) -> str:
+    return "_".join(name.strip().lower().split())
+
+
+@bp.post("/inventory/add")
+def inventory_add():
+    form = request.form
+    existing = {p.sku for p in store.list_products()}
+    indices = sorted(
+        int(k.split("_")[-1]) for k in form if k.startswith("name_") and k.split("_")[-1].isdigit()
+    )
+    new_products = []
+    for i in indices:
+        name = (form.get(f"name_{i}") or "").strip()
+        if not name:
+            continue
+        sku = slug_for(name)
+        if sku in existing:
+            flash(f"{name} is already on the list", "error")
+            continue
+        try:
+            base_price = float(form.get(f"base_price_{i}") or 0)
+            qty_per_case = int(form.get(f"qty_per_case_{i}") or 1)
+            case_price = float(form.get(f"case_price_{i}") or 0) or round(
+                base_price * qty_per_case, 2
+            )
+            max_full = int(form.get(f"max_full_shelf_{i}") or 0) or None
+            max_half = int(form.get(f"max_half_shelf_{i}") or 0) or (
+                max_full // 2 if max_full else None
+            )
+            on_shelf = int(form.get(f"on_shelf_{i}") or 0)
+            in_storage = int(form.get(f"in_storage_{i}") or 0)
+            overflow = int(form.get(f"overflow_{i}") or 0)
+        except ValueError:
+            flash(f"Numbers for {name} must be numbers", "error")
+            continue
+        existing.add(sku)
+        new_products.append(
+            Product(
+                sku=sku,
+                name=name,
+                category="basic",
+                storage="d",
+                base_price=base_price,
+                case_price=case_price,
+                qty_per_case=qty_per_case,
+                sell_price=price_for(base_price),
+                max_full_shelf=max_full,
+                max_half_shelf=max_half,
+                on_shelf=on_shelf,
+                in_storage=in_storage,
+                overflow=overflow,
+            )
+        )
+
+    if not new_products:
+        flash("Nothing to add", "error")
+        return redirect(url_for("main.inventory"))
+
+    store.add_products(new_products)
+    flash(f"{len(new_products)} item(s) added", "ok")
+    return _render_inventory(order_lines=truck_order(new_products))
+
+
+@bp.post("/inventory/auto")
+def inventory_auto_price():
+    products = store.list_products()
+    store.save_products(
+        [
+            p.model_copy(update={"sell_price": price_for(p.base_price)})
+            for p in products
+        ]
+    )
+    flash("Prices applied", "ok")
+    return redirect(url_for("main.inventory"))
+
+
+@bp.get("/stock")
+def stock():
+    return redirect(url_for("main.inventory"))
+
+
+@bp.get("/prices")
+def prices():
+    return redirect(url_for("main.inventory"))
+
+
+@bp.post("/prices/auto")
+def prices_auto():
+    return inventory_auto_price()
+
+
+@bp.get("/days")
+def days():
+    day_list = store.list_days()
+    units_sold = {
+        d.day_number: sum(store.day_sales(d.day_number).values()) for d in day_list
+    }
+    return render_template(
+        "days.html",
+        days=day_list,
+        weekdays=WEEKDAYS,
+        units_sold=units_sold,
+        total_revenue=sum(d.revenue for d in day_list),
+        total_expenses=sum(d.expenses for d in day_list),
+    )
+
+
+@bp.get("/yearly")
+def yearly():
+    days = sorted(store.list_days(), key=lambda d: d.day_number)
+    prices = {p.sku: p.base_price for p in store.list_products()}
+
+    years: dict[int, dict] = {}
+    prev_counts: dict | None = None
+    for d in days:
+        y = years.setdefault(
+            d.year,
+            {
+                "year": d.year,
+                "days": 0,
+                "revenue": 0.0,
+                "expenses": 0.0,
+                "customers": 0,
+                "units_sold": 0,
+                "closing_units": 0,
+                "closing_value": 0.0,
+            },
+        )
+        y["days"] += 1
+        y["revenue"] += d.revenue
+        y["expenses"] += d.expenses
+        y["customers"] += d.customers
+
+        counts = store.list_counts(d.day_number)
+        opening = store.list_openings(d.day_number)
+        if opening:
+            y["units_sold"] += sum(
+                max(sum(op) - sum(counts.get(sku, (0, 0, 0))), 0)
+                for sku, op in opening.items()
+            )
+        if counts:
+            y["closing_units"] = sum(sum(v) for v in counts.values())
+            y["closing_value"] = round(
+                sum(sum(v) * prices.get(sku, 0.0) for sku, v in counts.items()), 2
+            )
+        prev_counts = counts
+
+    rows = []
+    for y in sorted(years.values(), key=lambda x: x["year"], reverse=True):
+        y["profit"] = round(y["revenue"] - y["expenses"], 2)
+        y["per_customer"] = (
+            round(y["revenue"] / y["customers"], 2) if y["customers"] else 0.0
+        )
+        rows.append(y)
+
+    return render_template(
+        "yearly.html", rows=rows, days_per_year=load_config().days_per_year
+    )
+
+
+REPORT_INTS = [
+    ("customers", "Total customers"),
+    ("times_robbed", "Times robbed"),
+    ("filthiness", "Complaints about filthiness"),
+]
+REPORT_MONEY = [
+    ("income", "Income"),
+    ("robber_loss", "Money lost because of robbers"),
+    ("bought_cost", "Bought products cost"),
+    ("rent", "Rent cost"),
+    ("electricity", "Electricity cost"),
+    ("wages", "Employee wages"),
+    ("other_costs", "Other costs"),
+]
+
+
+def _counts_from_form(form, products, prefix=""):
+    return [
+        p.model_copy(
+            update={
+                "on_shelf": int(form[f"{prefix}shelf_{p.sku}"]),
+                "in_storage": int(form[f"{prefix}storage_{p.sku}"]),
+                "overflow": int(form.get(f"{prefix}overflow_{p.sku}") or 0),
+            }
+        )
+        for p in products
+    ]
+
+
+def _order_from_form(form, products):
+    order = []
+    for p in products:
+        cases = int(form.get(f"cases_{p.sku}") or 0)
+        order.append(
+            {
+                "sku": p.sku,
+                "cases": cases,
+                "units": cases * p.qty_per_case,
+                "cost": round(cases * p.case_price, 2),
+            }
+        )
+    return order
+
+
+def _complaints_from_form(form, products):
+    return {
+        p.sku: (
+            int(form.get(f"not_found_{p.sku}") or 0),
+            int(form.get(f"too_expensive_{p.sku}") or 0),
+        )
+        for p in products
+    }
+
+
+def _wizard_state(form, products):
+    return {
+        "next_number": int(form["day_number"]),
+        "weekday": int(form.get("weekday") or 0),
+        "counted": _counts_from_form(form, products),
+        "after": _counts_from_form(form, products, prefix="after_"),
+        "order": _order_from_form(form, products),
+    }
+
+
+@bp.get("/eod")
+def eod():
+    days = store.list_days()
+    next_number = max((d.day_number for d in days), default=0) + 1
+    prev = days[0] if days else None
+    return render_template(
+        "eod_count.html",
+        products=store.list_products(),
+        next_number=next_number,
+        weekday=(prev.weekday + 1) % 7 if prev else 0,
+        weekdays=WEEKDAYS,
+    )
+
+
+@bp.post("/eod/order")
+def eod_order():
+    products = store.list_products()
+    try:
+        counted = _counts_from_form(request.form, products)
+        next_number = int(request.form["day_number"])
+        weekday = int(request.form.get("weekday") or 0)
+    except (KeyError, ValueError):
+        flash("Counts must be whole numbers", "error")
+        return redirect(url_for("main.eod"))
+
+    lines = truck_order(counted)
+    return render_template(
+        "eod_order.html",
+        lines=lines,
+        counted=counted,
+        next_number=next_number,
+        weekday=weekday,
+        weekdays=WEEKDAYS,
+        total_cost=round(sum(l["cost"] for l in lines), 2),
+    )
+
+
+@bp.post("/eod/board")
+def eod_board():
+    products = store.list_products()
+    try:
+        state = _wizard_state(request.form, products)
+    except (KeyError, ValueError):
+        flash("Counts must be whole numbers", "error")
+        return redirect(url_for("main.eod"))
+
+    return render_template(
+        "eod_board.html", products=products, weekdays=WEEKDAYS, **state
+    )
+
+
+def _bases_from_form(form, products):
+    return {
+        p.sku: float(form.get(f"base_{p.sku}") or p.base_price) for p in products
+    }
+
+
+@bp.post("/eod/prices")
+def eod_prices():
+    products = store.list_products()
+    try:
+        state = _wizard_state(request.form, products)
+        complaints = _complaints_from_form(request.form, products)
+    except (KeyError, ValueError):
+        flash("Complaints must be whole numbers", "error")
+        return redirect(url_for("main.eod"))
+
+    rows = [
+        {"p": p, "suggested": price_for(p.base_price), "status": price_status(p)}
+        for p in products
+    ]
+    return render_template(
+        "eod_prices.html",
+        rows=rows,
+        complaints=complaints,
+        weekdays=WEEKDAYS,
+        **state,
+    )
+
+
+@bp.post("/eod/report")
+def eod_report():
+    products = store.list_products()
+    try:
+        state = _wizard_state(request.form, products)
+        complaints = _complaints_from_form(request.form, products)
+        bases = _bases_from_form(request.form, products)
+    except (KeyError, ValueError):
+        flash("Prices and complaints must be numbers", "error")
+        return redirect(url_for("main.eod"))
+
+    return render_template(
+        "eod_report.html",
+        complaints=complaints,
+        bases=bases,
+        int_fields=REPORT_INTS,
+        money_fields=REPORT_MONEY,
+        weekdays=WEEKDAYS,
+        **state,
+    )
+
+
+@bp.post("/eod/confirm")
+def eod_confirm():
+    products = store.list_products()
+    try:
+        state = _wizard_state(request.form, products)
+        complaints = _complaints_from_form(request.form, products)
+        bases = _bases_from_form(request.form, products)
+        report = {name: int(request.form.get(name) or 0) for name, _ in REPORT_INTS}
+        money = {
+            name: abs(float(request.form.get(name) or 0)) for name, _ in REPORT_MONEY
+        }
+    except (KeyError, ValueError):
+        flash("Bad form data", "error")
+        return redirect(url_for("main.eod"))
+
+    next_number = state["next_number"]
+    store.save_counts(next_number, state["counted"])
+    store.save_complaints(next_number, complaints)
+    store.save_order(next_number, state["order"])
+
+    day = Day(
+        day_number=next_number,
+        date=date.today().isoformat(),
+        revenue=money["income"],
+        customers=report["customers"],
+        year=year_for(next_number, load_config().days_per_year),
+        weekday=state["weekday"],
+        notes=request.form.get("notes", ""),
+        not_found=sum(nf for nf, _ in complaints.values()),
+        too_expensive=sum(te for _, te in complaints.values()),
+        **{
+            k: v
+            for k, v in report.items()
+            if k not in ("customers",)
+        },
+        **{k: v for k, v in money.items() if k != "income"},
+    )
+    day.expenses = day.total_costs
+    store.add_day(day)
+
+    old = state["after"]
+    base_changes = base_price_changes(old, bases)
+    after = [
+        p.model_copy(update={"base_price": bases.get(p.sku, p.base_price)})
+        for p in old
+    ]
+    store.save_products(after)
+    store.save_openings(next_number + 1, after)
+    store.save_price_changes(
+        next_number, base_changes + price_changes(after, complaints)
+    )
+
+    flash(f"Day {next_number} closed — start day report ready", "ok")
+    return redirect(url_for("main.dashboard"))

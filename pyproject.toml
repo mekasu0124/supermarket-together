@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "supermarket-together"
+version = "0.0.8"
+description = "Inventory and financials manager for Supermarket Together"
+requires-python = ">=3.12"
+authors = [
+    {name = "mekasu0124", email = "mek0124@proton.me"},
+]
+license = "MIT"
+dependencies = [
+    "flask>=3.1.0",
+    "pydantic>=2.13.4",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.0.51",
+]
+
+[project.scripts]
+supermarket-together = "src.main:main"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.setuptools.package-data]
+"*" = ["templates/*.html", "static/*"]

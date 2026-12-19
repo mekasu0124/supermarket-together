@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Yearly{% endblock %}
+{% block body %}
+<h1>Year over year</h1>
+<p class="sub">Sales, inventory and customers per game year ({{ days_per_year }} days/year; change <code>days_per_year</code> in config.json).</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Year</th>
+      <th class="num">Days</th>
+      <th class="num">Revenue</th>
+      <th class="num">Expenses</th>
+      <th class="num">Profit</th>
+      <th class="num">Customers</th>
+      <th class="num">Rev / customer</th>
+      <th class="num">Units sold</th>
+      <th class="num">Closing inventory</th>
+      <th class="num">Inventory value</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for y in rows %}
+    <tr>
+      <td>{{ y.year }}</td>
+      <td class="num">{{ y.days }}</td>
+      <td class="num">${{ '{:,.2f}'.format(y.revenue) }}</td>
+      <td class="num">${{ '{:,.2f}'.format(y.expenses) }}</td>
+      <td class="num {{ 'ok' if y.profit >= 0 else 'bad' }}">${{ '{:,.2f}'.format(y.profit) }}</td>
+      <td class="num">{{ y.customers }}</td>
+      <td class="num">${{ '%.2f'|format(y.per_customer) }}</td>
+      <td class="num">{{ y.units_sold }}</td>
+      <td class="num">{{ y.closing_units }} units</td>
+      <td class="num">${{ '{:,.2f}'.format(y.closing_value) }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="10" class="dim">No days closed yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

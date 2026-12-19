@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block body %}
+<h1>Dashboard</h1>
+<p class="sub">
+  {% if latest %}Last closed: day {{ latest.day_number }} ({{ weekdays[latest.weekday] }}) · {% endif %}
+  Day {{ next_number }} ({{ weekdays[next_weekday] }}) ready to open
+</p>
+
+<div class="cards" style="grid-template-columns: repeat(6, 1fr)">
+  <div class="card"><div class="label">Stock value</div><div class="value">${{ '{:,.2f}'.format(stock) }}</div></div>
+  <div class="card"><div class="label">Potential revenue</div><div class="value ok">${{ '{:,.2f}'.format(revenue) }}</div></div>
+  <div class="card"><div class="label">Potential profit</div><div class="value ok">${{ '{:,.2f}'.format(profit) }}</div></div>
+  <div class="card"><div class="label">Stock orders</div><div class="value">${{ '{:,.2f}'.format(order_total) }}</div></div>
+  <div class="card"><div class="label">Days closed</div><div class="value">{{ days_closed }}</div></div>
+  <a class="card clickable" href="#start-report">
+    <div class="label">Start day report</div>
+    <div class="value {{ 'warn' if changes else 'dim' }}">{{ changes|length }} price change{{ '' if changes|length == 1 else 's' }}</div>
+  </a>
+</div>
+
+<div class="modal" id="start-report">
+  <a class="modal-backdrop" href="#"></a>
+  <div class="modal-body">
+    <a class="modal-close" href="#">&times;</a>
+    <h2>Start day report — price changes</h2>
+    {% if changes %}
+    <table>
+      <thead><tr><th>Item</th><th class="num">From</th><th class="num">To</th><th>Why</th></tr></thead>
+      <tbody>
+      {% for c in changes %}
+        <tr>
+          <td>{{ names.get(c.sku, c.sku) }}</td>
+          <td class="num dim">${{ '%.2f'|format(c.old_price) }}</td>
+          <td class="num {{ 'bad' if c.new_price > c.old_price else 'ok' }}">${{ '%.2f'|format(c.new_price) }}</td>
+          <td class="dim">{{ c.reason }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="dim">No price changes. Set prices in game as they are.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="split">
+  <div>
+    <h2><a href="{{ url_for('main.inventory') }}">Inventory</a></h2>
+    <table>
+      <tbody>
+        <tr><td>Units in store</td><td class="num">{{ total_units }}</td></tr>
+        <tr><td>On shelves</td><td class="num">{{ on_shelf }} / {{ capacity }} <span class="dim">({{ fill_pct }}%)</span></td></tr>
+        <tr><td>In storage</td><td class="num">{{ in_storage }}</td></tr>
+        <tr><td>Overflow</td><td class="num {{ 'warn' if overflow }}">{{ overflow }}</td></tr>
+        <tr><td>Sold out items</td><td class="num {{ 'bad' if sold_out }}">{{ sold_out }}</td></tr>
+        <tr><td>Overpriced items</td><td class="num {{ 'bad' if overpriced }}">{{ overpriced }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    <h2><a href="{{ url_for('main.days') }}">Finances</a></h2>
+    <table>
+      <tbody>
+        {% if latest %}
+        <tr><td>Last day income</td><td class="num">${{ '{:,.2f}'.format(latest.revenue) }}</td></tr>
+        <tr><td>Last day costs</td><td class="num">${{ '{:,.2f}'.format(latest.expenses) }}</td></tr>
+        <tr><td>Last day balance</td><td class="num {{ 'ok' if latest.balance >= 0 else 'bad' }}">${{ '{:,.2f}'.format(latest.balance) }}</td></tr>
+        <tr><td>Customers</td><td class="num">{{ latest.customers }}</td></tr>
+        {% endif %}
+        <tr><td>All-time income</td><td class="num">${{ '{:,.2f}'.format(all_revenue) }}</td></tr>
+        <tr><td>All-time costs</td><td class="num">${{ '{:,.2f}'.format(all_costs) }}</td></tr>
+        <tr><td>All-time balance</td><td class="num {{ 'ok' if all_revenue - all_costs >= 0 else 'bad' }}">${{ '{:,.2f}'.format(all_revenue - all_costs) }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="split" style="margin-top: 22px">
+  <div>
+    <h2>Last closed day sales</h2>
+    {% if latest %}
+    <table>
+      <tbody>
+        <tr><td>Units sold</td><td class="num">{{ total_sold }}</td></tr>
+        {% for name, qty in top_sold %}
+        <tr><td>{{ name }}</td><td class="num">{{ qty }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="dim">No day closed yet.</p>
+    {% endif %}
+  </div>
+
+  <div>
+    <h2><a href="{{ url_for('main.inventory') }}">Needs attention</a></h2>
+    {% if attention %}
+    <table>
+      <tbody>
+        {% for name, note, cls in attention %}
+        <tr><td>{{ name }}</td><td class="{{ cls }}">{{ note }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="dim">Nothing to flag — shelves full, storage stocked, prices on mark.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

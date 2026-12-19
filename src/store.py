@@ -1,0 +1,479 @@
+import json
+from datetime import date
+
+from sqlalchemy import Column, Date, Float, Integer, String, create_engine, select
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
+from .models import Day, Product
+from .paths import SEED_FILE, db_url
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class ProductRow(Base):
+    __tablename__ = "products"
+
+    sku = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    category = Column(String, nullable=False)
+    storage = Column(String, default="d")
+    base_price = Column(Float, nullable=False)
+    case_price = Column(Float, nullable=False)
+    qty_per_case = Column(Integer, nullable=False)
+    sell_price = Column(Float, nullable=False)
+    max_full_shelf = Column(Integer)
+    max_half_shelf = Column(Integer)
+    on_shelf = Column(Integer, default=0)
+    in_storage = Column(Integer, default=0)
+    overflow = Column(Integer, default=0)
+
+
+class DayRow(Base):
+    __tablename__ = "days"
+
+    day_number = Column(Integer, primary_key=True)
+    date = Column(Date, default=date.today)
+    revenue = Column(Float, default=0.0)
+    expenses = Column(Float, default=0.0)
+    customers = Column(Integer, default=0)
+    year = Column(Integer, default=1)
+    weekday = Column(Integer, default=0)
+    notes = Column(String, default="")
+    not_found = Column(Integer, default=0)
+    too_expensive = Column(Integer, default=0)
+    times_robbed = Column(Integer, default=0)
+    filthiness = Column(Integer, default=0)
+    robber_loss = Column(Float, default=0.0)
+    bought_cost = Column(Float, default=0.0)
+    rent = Column(Float, default=0.0)
+    electricity = Column(Float, default=0.0)
+    wages = Column(Float, default=0.0)
+    other_costs = Column(Float, default=0.0)
+
+
+class DayCountRow(Base):
+    __tablename__ = "day_counts"
+
+    day_number = Column(Integer, primary_key=True)
+    sku = Column(String, primary_key=True)
+    on_shelf = Column(Integer, default=0)
+    in_storage = Column(Integer, default=0)
+    overflow = Column(Integer, default=0)
+    open_shelf = Column(Integer, default=0)
+    open_storage = Column(Integer, default=0)
+    open_overflow = Column(Integer, default=0)
+    base_price = Column(Float, default=0.0)
+    sell_price = Column(Float, default=0.0)
+
+
+class NotFoundRow(Base):
+    __tablename__ = "not_found"
+
+    day_number = Column(Integer, primary_key=True)
+    sku = Column(String, primary_key=True)
+    qty = Column(Integer, default=0)
+
+
+class TooExpensiveRow(Base):
+    __tablename__ = "too_expensive"
+
+    day_number = Column(Integer, primary_key=True)
+    sku = Column(String, primary_key=True)
+    qty = Column(Integer, default=0)
+
+
+class OrderRow(Base):
+    __tablename__ = "orders"
+
+    day_number = Column(Integer, primary_key=True)
+    sku = Column(String, primary_key=True)
+    cases = Column(Integer, default=0)
+    units = Column(Integer, default=0)
+    cost = Column(Float, default=0.0)
+
+
+class PriceChangeRow(Base):
+    __tablename__ = "price_changes"
+
+    day_number = Column(Integer, primary_key=True)
+    sku = Column(String, primary_key=True)
+    old_price = Column(Float, default=0.0)
+    new_price = Column(Float, default=0.0)
+    reason = Column(String, default="")
+
+
+_engine = None
+_Session = None
+
+
+DAY_INTS = (
+    "customers",
+    "year",
+    "weekday",
+    "not_found",
+    "too_expensive",
+    "times_robbed",
+    "filthiness",
+)
+DAY_FLOATS = ("robber_loss", "bought_cost", "rent", "electricity", "wages", "other_costs")
+
+
+def _migrate(engine) -> None:
+    with engine.begin() as conn:
+        cols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(days)")}
+        for name in DAY_INTS:
+            if name not in cols:
+                conn.exec_driver_sql(
+                    f"ALTER TABLE days ADD COLUMN {name} INTEGER DEFAULT 0"
+                )
+        for name in DAY_FLOATS:
+            if name not in cols:
+                conn.exec_driver_sql(
+                    f"ALTER TABLE days ADD COLUMN {name} FLOAT DEFAULT 0.0"
+                )
+        ccols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(day_counts)")}
+        for name in ("open_shelf", "open_storage", "open_overflow"):
+            if name not in ccols:
+                conn.exec_driver_sql(
+                    f"ALTER TABLE day_counts ADD COLUMN {name} INTEGER DEFAULT 0"
+                )
+        for name in ("base_price", "sell_price"):
+            if name not in ccols:
+                conn.exec_driver_sql(
+                    f"ALTER TABLE day_counts ADD COLUMN {name} FLOAT DEFAULT 0.0"
+                )
+
+
+
+def session():
+    global _engine, _Session
+    if _engine is None:
+        _engine = create_engine(db_url())
+        _Session = sessionmaker(bind=_engine, expire_on_commit=False)
+        Base.metadata.create_all(_engine)
+        _migrate(_engine)
+    return _Session()
+
+
+def to_model(row: ProductRow) -> Product:
+    return Product(
+        sku=row.sku,
+        name=row.name,
+        category=row.category,
+        storage=row.storage,
+        base_price=row.base_price,
+        case_price=row.case_price,
+        qty_per_case=row.qty_per_case,
+        sell_price=row.sell_price,
+        max_full_shelf=row.max_full_shelf,
+        max_half_shelf=row.max_half_shelf,
+        on_shelf=row.on_shelf,
+        in_storage=row.in_storage,
+        overflow=row.overflow,
+    )
+
+
+def seed_from_json() -> int:
+    if not SEED_FILE.exists():
+        return 0
+    data = json.loads(SEED_FILE.read_text())
+    with session() as s:
+        if s.scalars(select(ProductRow)).first() is not None:
+            return 0
+        n = 0
+        for category, items in data.items():
+            for sku, v in items.items():
+                s.add(
+                    ProductRow(
+                        sku=sku,
+                        name=v["name"],
+                        category=category,
+                        storage=v.get("storage", "d"),
+                        base_price=v["base_price"],
+                        case_price=v["case_price"],
+                        qty_per_case=v["qty_per_case"],
+                        sell_price=v["sell_price"],
+                        max_full_shelf=v.get("max_full_shelf"),
+                        max_half_shelf=v.get("max_half_shelf"),
+                        on_shelf=v.get("on_shelf", 0),
+                        in_storage=v.get("in_storage", 0),
+                        overflow=v.get("overflow", 0),
+                    )
+                )
+                n += 1
+        s.commit()
+        return n
+
+
+def export_json() -> None:
+    products = list_products()
+    data: dict = {}
+    for p in products:
+        data.setdefault(p.category, {})[p.sku] = {
+            "name": p.name,
+            "storage": p.storage,
+            "base_price": p.base_price,
+            "case_price": p.case_price,
+            "qty_per_case": p.qty_per_case,
+            "sell_price": p.sell_price,
+            "max_full_shelf": p.max_full_shelf,
+            "max_half_shelf": p.max_half_shelf,
+            "on_shelf": p.on_shelf,
+            "in_storage": p.in_storage,
+            "overflow": p.overflow,
+        }
+    SEED_FILE.write_text(json.dumps(data, indent=4, ensure_ascii=False) + "\n")
+
+
+PRODUCT_ORDER = (
+    "pasta_penne",
+    "water_bottle",
+    "honey_cereals",
+    "rice",
+    "salt",
+    "sugar",
+)
+
+
+def _product_key(sku: str) -> tuple[int, str]:
+    if sku in PRODUCT_ORDER:
+        return (PRODUCT_ORDER.index(sku), "")
+    return (len(PRODUCT_ORDER), sku)
+
+
+def list_products() -> list[Product]:
+    with session() as s:
+        rows = s.scalars(select(ProductRow).order_by(ProductRow.sku))
+        return sorted((to_model(r) for r in rows), key=lambda p: _product_key(p.sku))
+
+
+def add_products(products: list[Product]) -> None:
+    with session() as s:
+        for p in products:
+            s.add(
+                ProductRow(
+                    sku=p.sku,
+                    name=p.name,
+                    category=p.category,
+                    storage=p.storage,
+                    base_price=p.base_price,
+                    case_price=p.case_price,
+                    qty_per_case=p.qty_per_case,
+                    sell_price=p.sell_price,
+                    max_full_shelf=p.max_full_shelf,
+                    max_half_shelf=p.max_half_shelf,
+                    on_shelf=p.on_shelf,
+                    in_storage=p.in_storage,
+                    overflow=p.overflow,
+                )
+            )
+        s.commit()
+    export_json()
+
+
+def save_products(products: list[Product]) -> None:
+    with session() as s:
+        for p in products:
+            row = s.get(ProductRow, p.sku)
+            if row is None:
+                continue
+            for field in Product.model_fields:
+                setattr(row, field, getattr(p, field))
+        s.commit()
+    export_json()
+
+
+def list_days() -> list[Day]:
+    with session() as s:
+        rows = s.scalars(select(DayRow).order_by(DayRow.day_number.desc()))
+        return [
+            Day(
+                day_number=r.day_number,
+                date=str(r.date),
+                revenue=r.revenue or 0.0,
+                expenses=r.expenses or 0.0,
+                customers=r.customers or 0,
+                year=r.year or 1,
+                weekday=r.weekday or 0,
+                notes=r.notes or "",
+                not_found=r.not_found or 0,
+                too_expensive=r.too_expensive or 0,
+                times_robbed=r.times_robbed or 0,
+                filthiness=r.filthiness or 0,
+                robber_loss=r.robber_loss or 0.0,
+                bought_cost=r.bought_cost or 0.0,
+                rent=r.rent or 0.0,
+                electricity=r.electricity or 0.0,
+                wages=r.wages or 0.0,
+                other_costs=r.other_costs or 0.0,
+            )
+            for r in rows
+        ]
+
+
+def add_day(day: Day) -> None:
+    with session() as s:
+        row = s.get(DayRow, day.day_number)
+        if row is None:
+            row = DayRow(day_number=day.day_number)
+            s.add(row)
+        row.date = date.fromisoformat(day.date)
+        for field in Day.model_fields:
+            if field == "date":
+                continue
+            setattr(row, field, getattr(day, field))
+        s.commit()
+
+
+def save_counts(day_number: int, products: list[Product]) -> None:
+    with session() as s:
+        for p in products:
+            row = s.get(DayCountRow, (day_number, p.sku))
+            if row is None:
+                row = DayCountRow(day_number=day_number, sku=p.sku)
+                s.add(row)
+            row.on_shelf = p.on_shelf
+            row.in_storage = p.in_storage
+            row.overflow = p.overflow
+            row.base_price = p.base_price
+            row.sell_price = p.sell_price
+        s.commit()
+
+
+def _save_report_table(model, day_number: int, quantities: dict[str, int]) -> None:
+    with session() as s:
+        for sku, qty in quantities.items():
+            row = s.get(model, (day_number, sku))
+            if row is None:
+                row = model(day_number=day_number, sku=sku)
+                s.add(row)
+            row.qty = qty
+        s.commit()
+
+
+def _list_report_table(model, day_number: int) -> dict[str, int]:
+    with session() as s:
+        rows = s.scalars(select(model).where(model.day_number == day_number))
+        return {r.sku: r.qty for r in rows}
+
+
+def save_complaints(day_number: int, complaints: dict[str, tuple[int, int]]) -> None:
+    _save_report_table(
+        NotFoundRow, day_number, {sku: nf for sku, (nf, _) in complaints.items()}
+    )
+    _save_report_table(
+        TooExpensiveRow, day_number, {sku: te for sku, (_, te) in complaints.items()}
+    )
+
+
+def list_not_found(day_number: int) -> dict[str, int]:
+    return _list_report_table(NotFoundRow, day_number)
+
+
+def list_too_expensive(day_number: int) -> dict[str, int]:
+    return _list_report_table(TooExpensiveRow, day_number)
+
+
+def day_sales(day_number: int) -> dict[str, int]:
+    opening = list_openings(day_number)
+    closing = list_counts(day_number)
+    return {
+        sku: max(sum(op) - sum(closing.get(sku, (0, 0, 0))), 0)
+        for sku, op in opening.items()
+    }
+
+
+def save_price_changes(day_number: int, changes: list[dict]) -> None:
+    with session() as s:
+        s.query(PriceChangeRow).filter(
+            PriceChangeRow.day_number == day_number
+        ).delete()
+        for c in changes:
+            s.add(
+                PriceChangeRow(
+                    day_number=day_number,
+                    sku=c["sku"],
+                    old_price=c["old_price"],
+                    new_price=c["new_price"],
+                    reason=c["reason"],
+                )
+            )
+        s.commit()
+
+
+def list_price_changes(day_number: int | None = None) -> list[dict]:
+    with session() as s:
+        q = select(PriceChangeRow).order_by(PriceChangeRow.day_number.desc())
+        if day_number is not None:
+            q = q.where(PriceChangeRow.day_number == day_number)
+        return [
+            {
+                "day_number": r.day_number,
+                "sku": r.sku,
+                "old_price": r.old_price,
+                "new_price": r.new_price,
+                "reason": r.reason,
+            }
+            for r in s.scalars(q)
+        ]
+
+
+def list_counts(day_number: int) -> dict[str, tuple[int, int, int]]:
+    with session() as s:
+        rows = s.scalars(
+            select(DayCountRow).where(DayCountRow.day_number == day_number)
+        )
+        return {r.sku: (r.on_shelf, r.in_storage, r.overflow) for r in rows}
+
+
+def save_openings(day_number: int, products: list[Product]) -> None:
+    with session() as s:
+        for p in products:
+            row = s.get(DayCountRow, (day_number, p.sku))
+            if row is None:
+                row = DayCountRow(day_number=day_number, sku=p.sku)
+                s.add(row)
+            row.open_shelf = p.on_shelf
+            row.open_storage = p.in_storage
+            row.open_overflow = p.overflow
+        s.commit()
+
+
+def list_openings(day_number: int) -> dict[str, tuple[int, int, int]]:
+    with session() as s:
+        rows = s.scalars(
+            select(DayCountRow).where(DayCountRow.day_number == day_number)
+        )
+        return {r.sku: (r.open_shelf, r.open_storage, r.open_overflow) for r in rows}
+
+
+def save_order(day_number: int, lines: list[dict]) -> None:
+    with session() as s:
+        for line in lines:
+            row = s.get(OrderRow, (day_number, line["sku"]))
+            if row is None:
+                row = OrderRow(day_number=day_number, sku=line["sku"])
+                s.add(row)
+            row.cases = line["cases"]
+            row.units = line["units"]
+            row.cost = line["cost"]
+        s.commit()
+
+
+def list_orders(day_number: int | None = None) -> list[dict]:
+    with session() as s:
+        q = select(OrderRow).order_by(OrderRow.day_number, OrderRow.sku)
+        if day_number is not None:
+            q = q.where(OrderRow.day_number == day_number)
+        return [
+            {
+                "day_number": r.day_number,
+                "sku": r.sku,
+                "cases": r.cases,
+                "units": r.units,
+                "cost": r.cost,
+            }
+            for r in s.scalars(q)
+        ]
