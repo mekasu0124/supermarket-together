@@ -1,166 +1,205 @@
 # RESUME — supermarket-together
 
 ## What this is
-Desktop-turned-web helper for tracking inventory + finances in the Steam game
-**Supermarket Together**. Manual entry only — no game sync, no memory reading.
-User is always **one day behind**: they enter data at the game's EOD.
+Web helper for tracking inventory + finances in the Steam game **Supermarket
+Together**. Manual entry only — no game sync, no memory reading. The user is
+always **one day behind**: they enter data at the game's EOD.
+Built by AI, prompted by mekasu0124.
 
 ## Workspace
 `/home/mekasu0124/Documents/development/games/supermarket-together`
-- `pyproject.toml` — v0.0.23, deps: flask, pydantic, python-dotenv, sqlalchemy
+- `pyproject.toml` — **v0.0.23**, deps: flask, pydantic, python-dotenv, sqlalchemy
 - `uv.lock`, `.venv/` (python 3.15 via uv)
-- `inventory.json` — seed/export of the 6 products (see below)
-- `fixtures.json` — 13 fixture prices the user supplied
+- `inventory.json` — export/mirror of the product table (rewritten on every `save_products`/`add_products`)
+- `fixtures.json` — 13 fixture prices the user supplied (superseded in detail by the Furniture tab)
 - `README.md`, `CHANGELOG.md`, `LICENSE` (MIT), `.gitignore`
 - `EOD_PROCESS.md` — the user's authoritative EOD spec (5 screens)
-- `src/` — see below
+- `essential_furniture_1.png` / `essential_furniture_2.png` — in-game furniture screenshots (source of the furniture seed)
+- `src/` — see Code map
 - `RESUME.md` — this file
 
-## Repository (2026-12-18)
+## Repository
 - Public GitHub repo: https://github.com/mekasu0124/supermarket-together (gh CLI, account `mekasu0124`)
 - Branches: **`main`** (stable) and **`dev`** (default branch, target for changes). Only those two.
-- Local git identity set per-repo: mekasu0124 <mek0124@proton.me>.
+- Per-repo git identity: mekasu0124 <mek0124@proton.me>.
 - Versioning: starts at `0.0.1`, steps by `0.0.1`. Current **v0.0.23** in `pyproject.toml` + `CHANGELOG.md`.
-- Bump `pyproject.toml` version and add a `CHANGELOG.md` entry with every change set.
+- Every change set: bump `pyproject.toml`, add a `CHANGELOG.md` entry, update this file if behavior/state changed, commit to `dev`, ff-merge to `main`, push both.
 
 ## Data files (outside workspace)
 `~/.meks-apps/supermarket-together/` → `.env`, `config.json`, `main.db`
+`main.db.day1-backup` — pre-reset backup from 2026-12-18 (left on purpose).
 `config.json` holds `theme, currency, window_width, window_height, days_per_year=365`
 (the Qt-only fields are vestigial now that it's Flask).
 
+**⚠ Smoke-test rule learned the hard way (twice):** `store.export_json()` always
+writes the *workspace* `inventory.json`, even when `DB_URL` points at a temp DB.
+So a smoke test against a copy can pollute `inventory.json`. Always run
+`store.export_json()` against the real DB afterwards and check `git status`.
+
 ## Code map
 - `src/paths.py` — APP_DIR/ENV/CONFIG/DB/SEED paths, `AppConfig`, `ensure_home()`, `db_url()`
-- `src/models.py` — Pydantic `Product` (ceiling/overpriced/total/shelf_space/unit_profit props) and `Day` (day_number, date, revenue, expenses, customers, year, notes, profit prop)
-- `src/store.py` — SQLAlchemy: tables `products`, `days`, `day_counts`, `orders`, `not_found`, `too_expensive`, `price_changes`; `seed_from_json()`, `export_json()`, `list_products()`, `add_products()`, `save_products()`, `list_days()`, `add_day()`, `save_counts()`, `list_counts()`, `save_openings()`, `list_openings()`, `save_order()`, `list_orders()`, `save_complaints()`, `list_not_found()`, `list_too_expensive()`, `day_sales()`, `save_price_changes()`, `list_price_changes()`; `_migrate()` runs `ALTER TABLE` for `days.*` report/weekday columns and `day_counts.open_*`/price snapshot; `list_products()` sorts by `PRODUCT_ORDER` = the 12 items in the user's display order (pasta_penne … vanilla_yoghurt, milk_brick); unknown skus alphabetically after
-- `src/logic.py` — `markup_for`, `price_for`, `on_mark`, `grid_ceiling`, `order_cases`, `stock_value`, `expected_revenue`, `settle`, `cases_needed`, `truck_order`, `price_change`, `price_changes`, `base_price_changes`, `price_status`, `year_for`
+- `src/models.py` — Pydantic `Product` (sku, name, category, storage d/r/f, shelf_type full/half, base_price, case_price, qty_per_case, sell_price, max_full_shelf, max_half_shelf, on_shelf, in_storage, overflow; props ceiling/overpriced/total/shelf_space/unit_profit) and `Day` (day_number, date, revenue, expenses, customers, year, weekday, notes, not_found, too_expensive, times_robbed, filthiness, robber_loss, bought_cost, rent, electricity, wages, other_costs; props profit/balance/total_costs)
+- `src/store.py` — SQLAlchemy tables: `products`, `days`, `day_counts`, `orders`, `not_found`, `too_expensive`, `price_changes`, `inflation_reports`, `inflation_items`, `furniture`.
+  Functions: `seed_from_json()`, `seed_furniture()`, `export_json()`, `list_products()`, `add_products()`, `save_products()`, `list_days()`, `add_day()`, `save_counts()`, `list_counts()`, `save_openings()`, `list_openings()`, `save_order()`, `list_orders()`, `save_complaints()`, `list_not_found()`, `list_too_expensive()`, `day_sales()`, `save_price_changes()`, `add_price_changes()`, `list_price_changes(pending_first=)`, `mark_price_changes_done()`, `save_inflation_report()`, `list_inflation_reports()`, `list_furniture()`, `save_furniture()`.
+  `_migrate()` adds missing columns (`days.*` report/weekday ints+floats, `day_counts.open_*` + price snapshot, `products.shelf_type`, `price_changes.done`).
+  `PRODUCT_ORDER` fixes display order (basic 6 → dairy 5 → milk brick → sodas in user order); unknown skus alphabetically after.
+- `src/logic.py` — `is_inflation_day`, `ceiling_for`, `markup_for`, `price_for`, `stock_value`, `expected_revenue`, `year_for`, `settle`, `cases_needed`, `truck_order`, `price_change`, `price_changes`, `base_price_changes`, `price_status`. Constants `CHEAP=1.00`, `EXPENSIVE=2.50`, `ADJUST=0.50`, `WEEKDAYS`, `INFLATION_WEEKDAY=3`.
 - `src/main.py` — `app = create_app()`; `main()` runs debug + reloader on 127.0.0.1:5000
-- `src/web/__init__.py` — factory, SECRET_KEY hardcoded (needed or flash() raises)
-- `src/web/routes.py` — blueprint: `/` dashboard, `/inventory` (GET + POST save + `/inventory/add` + `/inventory/auto`), `/days` (read-only history since 2026-12-18 — the old closing form was removed, EOD wizard is the only way to close a day), `/yearly`, `/eod`, `/eod/order`, `/eod/board`, `/eod/prices`, `/eod/report`, `/eod/confirm`. `/stock`, `/prices`, `/prices/auto` now just redirect to `/inventory`.
-- `src/web/templates/` — base, dashboard, inventory, days, yearly, eod_count, eod_order, eod_board, eod_report (`stock.html`/`prices.html` deleted 2026-12-18, merged into `inventory.html`)
-- `src/web/static/style.css` — dark theme, no JS
+- `src/web/__init__.py` — factory; SECRET_KEY hardcoded (needed or flash() raises); calls `store.seed_from_json()` + `store.seed_furniture()`
+- `src/web/routes.py` — blueprint (see Routes below)
+- `src/web/templates/` — base, dashboard, inventory, days, yearly, eod_count, eod_board, eod_order, eod_after, eod_report, reports, report_new
+- `src/web/static/style.css` — dark theme, no JS (modals via `:target` / `.modal.open`)
+
+## Routes
+- `/` dashboard — cards (stock value, potential revenue, potential profit, stock orders, days closed, **Start day report** popup), Inventory & Finances panels, last-day sales, Needs attention
+- `/inventory` (+ `?tab=dry|dairy|soda|frozen|furniture`) — POST save, `/inventory/more-rows`, `/inventory/add`, `/inventory/truck`, `/inventory/auto`, `/inventory/furniture`
+- `/stock`, `/prices` → redirect to `/inventory`; `/prices/auto` → same as `/inventory/auto`
+- `/days` — read-only history (the EOD wizard is the only way to close a day)
+- `/yearly` — read-only year rollup
+- `/eod` → `/eod/board` → `/eod/order` → `/eod/after` → `/eod/report` → `/eod/confirm` (5-step wizard)
+- `/reports` (read-only list), `/reports/new`, `/reports/save`
+- `/price-changes/done` — mark all pending price changes done
 
 ## Game facts learned (do not re-derive)
-- Currency $. Store hours 08:00–22:30. 1 sec = 1 min in game.
-- **Every Thursday at 08:00** base prices inflate → user must reprice. `logic.is_inflation_day(n) = n % 7 == 4` (day 1 = Mon, so 4, 11, 18… are Thursdays). Amount: `U(0.05,0.15)+U(0.04,0.08) = day/40` per tier, rounded 2dp; only ever goes up; a growing prefix of the 55 tiers inflates ~3-4 tiers/week, all 55 from day 109 (week 16). Selling prices do NOT auto-update.
+- Currency $. Store hours 08:00–22:30. 1 real sec = 1 game minute (~14m30s per day).
+- **Every Thursday at 08:00** base prices inflate; user must reprice. `logic.is_inflation_day(n) = n % 7 == 4` (day 1 = Mon → 4, 11, 18…). Amount per tier `U(0.05,0.15)+U(0.04,0.08) = day/40`, rounded 2dp; only ever up; a growing prefix of the 55 tiers inflates ~3-4 tiers/week, all 55 from day 109 (week 16). Selling prices do NOT auto-update. HUD shows balance, franchise level, time, weekday, player level.
 - Customer complaint rule: **price ≥ 2× base** = chance of not buying. Ceiling = 2× base − $0.01.
 - Shelf counters: red = on shelf, green = in storage, yellow = overflow (boxes on floor).
-- Recycling boxes: **$1.50/box**; buyback $8/box.
+- Manager's board has two overflow columns: **found too expensive** and **not found** (previous day).
+- Recycling boxes: **$1.50/box**; buyback $8/box. (Not tracked in the app yet.)
 - Day 8+: thieves + trash spawn; broom (L) fixes both.
-- Checkout queue = 8 customers. Weeds/trash/lights (X/Z in builder), right-click with pricing tool clears a shelf row.
-- Invoices (wages/rent/electric) arrive in manager blackboard.
-- Closing: press red button 22:30 in manager room; saves on new day.
-- Fixture prices: Checkout $1,000; Self-checkout $2,500; Storage Shelf $300; Product Shelf $250 (half $125); Pegboard $325; Corner shelf (price unknown, unused); Produce $300 (half $175); Basic Fridge $350; Double Fridge $600; Freezer $350; Standing Freezer $1,400.
-- Half product shelves are **not used yet** — only `max_full_shelf` matters. `max_half_shelf` is stored but nothing reads it. (Note: product shelves come in full $250 / half $125 — different from storage shelves. Storage Shelf capacity in units is irrelevant: capacity is per item, not per shelf.)
+- Checkout queue = 8 customers. Weeds/trash/lights (X/Z in builder), right-click with the pricing tool clears a shelf row.
+- Invoices (wages/rent/electric) arrive in the manager's blackboard.
+- Closing: press the red button at 22:30 in the manager room; that data is only obtainable there.
+- **Essential Furniture prices** (screenshots): Checkout (Left)/(Right) $1,000; Self-checkout $2,500 (0.15 kWh); Storage Shelf $300 (also Unlabeled $300); Product Shelf $250; **Product Shelf (Half) $175**; Corner Shelf (Big) $600; Corner Shelf (Small) $300; Pegboard Shelf $325; Produce Shelf A / B $300; Produce Shelf B (Half) $175; Basic Fridge $350 (0.4 kWh); Double Fridge $600 (0.8 kWh); Freezer $350 (1 kWh); Standing Freezer $1,400 (2 kWh).
+- Half shelves: `max_full_shelf` is still what the truck-order math uses; `Product.shelf_type` (full/half) exists and is editable but **nothing reads it yet**.
+- The user has a **cashier** now (2026-12-19).
 
-## Current world state (user's actual game)
-Started $5,000. Bought: 1 checkout ($1,000), 2 product shelves ($500), **2 storage shelves ($600 — this was the reconciliation gap)**, 18 cases of stock ($732.90). Then recycled 11 boxes (+$16.50).
-After selling 1 box 30ct rice moved shelf→floor: balance **$2,560.50** (at last report; user then continued step 1 EOD and has not re-reported balance).
+## Pricing rule (current, v0.0.23)
+- Cheap (≤$1.00 base) → 100% markup; expensive (≥$2.50) → 45%; linear in between.
+- `price_for(base) = round(min(base×(1+markup), 2×base−0.01), 2)` — **no $0.50 grid** (removed 2026-12-19 in v0.0.23 when the user hired a cashier). Exact cents.
+- Status: **OK** or **TOO HIGH** (≥2× base). `OFF MARK` removed with the grid; `logic.on_mark`, `grid_ceiling`, `STEP` deleted; `ceiling_for(base)` added.
+- Complaint-driven adjustments (`price_change`): too-expensive → −$0.50 (min $0.01); not-found → +$0.50 capped at the ceiling; both → no change. `logic.ADJUST = 0.50`.
+- Base prices are immutable in the UI: edited only in EOD step 5 or the Reports screen.
+- Suggested sells with the current bases: Pasta 2.73 · Water 1.97 · Honey Cereals 4.03 · Rice 2.86 · Salt 0.99 · Sugar 2.91 · Emmental 3.10 · Gruyere 3.47 · Skimmed 3.54 · Fruit Yogurt 3.77 · Vanilla Yogurt 5.73 · Milk Brick 1.81 · Cola Pack 3.07 · Soda Pack 3.35 · Decaf Soda Pack 5.80 · Soda Bottle 2.73 · Cola Bottle 3.07 · Sugar Free Soda Bottle 3.47 · Premium Soda 4.35.
 
-Current products (source of truth = `main.db`; `inventory.json` mirrors it) — day 2 opening, 12 items:
-| sku | name | cat | storage | base | case | qpc | sell | max_full | max_half | floor | storage | overflow |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| pasta_penne | Pasta Penne | basic | d | 1.35 | 40.5 | 30 | 2.50 | 30 | 15 | 30 | 30 | 2 |
-| water_bottle | Water Bottle | basic | d | 0.89 | 26.7 | 30 | 1.50 | 72 | 36 | 72 | 30 | 19 |
-| honey_cereals | Honey Cereals | basic | d | 2.50 | 50.0 | 20 | 3.50 | 48 | 24 | 48 | 20 | 9 |
-| rice | Rice | basic | d | 1.45 | 43.5 | 30 | 2.50 | 48 | 24 | 48 | 30 | 10 |
-| salt | Salt | basic | d | 0.45 | 22.5 | 50 | 0.50 | 203 | 101 | 203 | 50 | 19 |
-| sugar | Sugar | basic | d | 1.49 | 59.6 | 40 | 2.50 | 65 | 32 | 65 | 40 | 20 |
-| emmental_cheese | Emmental Cheese | dairy | r | 1.83 | 146.4 | 80 | 3.00 | 162 | 81 | 162 | 80 | 78 |
-| gruyere_cheese | Gruyere Cheese | dairy | r | 2.25 | 180.0 | 80 | 3.00 | 162 | 81 | 162 | 80 | 78 |
-| skimmed_cheese | Skimmed Cheese | dairy | r | 2.35 | 188.0 | 80 | 3.50 | 162 | 81 | 162 | 80 | 78 |
-| fruit_yoghurt | Fruit Yogurt | dairy | r | 2.60 | 65.0 | 25 | 3.50 | 28 | 14 | 28 | 25 | 22 |
-| vanilla_yoghurt | Vanilla Yogurt | dairy | r | 3.95 | 98.75 | 25 | 5.50 | 28 | 14 | 28 | 25 | 22 |
-| milk_brick | Milk Brick | basic | d | 0.91 | 27.3 | 30 | 1.50 | 72 | 36 | 72 | 30 | 18 |
+## EOD wizard (5 screens, matches the real in-game order)
+**Spec lives in `./EOD_PROCESS.md` (authoritative).**
 
-`max_full_shelf` = floor (a 100%-full shelf); `max_half_shelf = floor // 2`. Vanilla Yogurt was filled in by the user by hand on 2026-12-19 (28/25/22, cap 28, half 14 — same as Fruit Yogurt); openings(2) + inventory.json were re-synced afterwards. NOTE: a manual DB edit leaves `day_counts.open_*` and `inventory.json` stale — re-run `store.save_openings(day, store.list_products())` + `store.export_json()` after any hand edit. Categories: `basic` and `dairy` (dairy = 3 cheeses + 2 yogurts, storage `r`); milk brick is `basic`/dry. `PRODUCT_ORDER` updated to the user's display order (pasta, water, honey, rice, salt, sugar, emmental, gruyere, skimmed, fruit yogurt, vanilla yogurt, milk brick). `openings(2)` snapshot re-saved for all 12. Total 1975 units.
+1. `GET /eod` → `eod_count.html` — replenishment counts (floor / storage / overflow) + **weekday select** (prefilled = last day + 1). → `POST /eod/board`
+2. `POST /eod/board` → `eod_board.html` — customer complaints: **Not found** and **Too expensive** lists (per item qty). → `POST /eod/order`
+3. `POST /eod/order` → `eod_order.html` — auto truck order: suggested cases (editable) + cost. → `POST /eod/after`
+4. `POST /eod/after` → `eod_after.html` — **inventory after truck order**: `after_shelf_/after_storage_/after_overflow_` prefilled from `logic.settle(counted, cases)`, editable. → `POST /eod/report`
+5. `POST /eod/report` → `eod_report.html` — **price check** section (base inputs, ceiling, sell now, suggested, status, Thursday banner) + the report fields (customers, times_robbed, filthiness + income, robber_loss, bought_cost, rent, electricity, wages, other_costs). → `POST /eod/confirm`
+6. `POST /eod/confirm` — saves `day_counts` (+ base/sell snapshot), `not_found`/`too_expensive`, `orders`, the day row, `products` ← after counts with the checked bases, `openings` for day N+1, and `price_changes` (`base_price_changes` + `price_changes`).
 
-## Pricing rule implemented (user's spec)
-- Cheap (≤$1.00 base) → 100% markup; expensive (≥$2.50) → 45%; linear between.
-- Capped at 2× base − 0.01; rounded to cents. **$0.50 grid removed 2026-12-19
-  (v0.0.23, user has a cashier now)** — `price_for` returns the exact target.
-- `OFF MARK` status removed (only OK / TOO HIGH). Complaint adjustment still
-  steps $0.50 (`logic.ADJUST`).
-- Status column: `OK` / `OFF MARK` (amber, not on grid) / `TOO HIGH` (red, ≥2×).
-- User considered and did NOT accept raising Honey Cereals to $4.50 (still $3.50).
-- Day-1 prices are already saved in DB + JSON; user still had to set them in-game with the pricing gun.
+`_wizard_state(form, products)` → next_number / weekday / counted / complaints / order, plus `after` only when `after_shelf_*` keys exist.
 
-## EOD workflow (agreed with user, implemented)
-**User's spec lives in `./EOD_PROCESS.md` (authoritative). Five screens in the real in-game order (reordered 2026-12-19, v0.0.16):**
-
-1. `GET /eod` → `eod_count.html` — replenishment counts (floor / storage / overflow) + weekday select. → `POST /eod/board`
-2. `POST /eod/board` → `eod_board.html` — customer complaints: per-item **not found** / **too expensive**. → `POST /eod/order`
-3. `POST /eod/order` → `eod_order.html` — auto truck order (suggested cases, editable, cost column). → `POST /eod/after`
-4. `POST /eod/after` → `eod_after.html` — **inventory after truck order**: after_shelf_/after_storage_/after_overflow_ prefilled from `logic.settle(counted, cases)`, editable. → `POST /eod/report`
-5. `POST /eod/report` → `eod_report.html` — price check section (base inputs + suggested + status, Thursday banner) on top, then the report fields (customers, times_robbed, filthiness + 6 money fields). → `POST /eod/confirm`
-6. `POST /eod/confirm` — saves `day_counts`, `not_found`/`too_expensive`, `orders`, day row, `products` ← after counts with checked bases, `openings` N+1, `price_changes`.
-
-`_wizard_state(form, products)` returns next_number/weekday/counted/complaints/order and adds `after` only when the `after_shelf_*` keys are present (steps 1–3 don't have them). `eod_prices.html` deleted.
-
-**Truck-order formula (`logic.py`), verified against all 6 of the user's doc rows:**
+**Truck-order formula (verified against the user's doc rows):**
 - `cases_needed(p) = ceil(max(0, (cap + qpc) − total) / qpc)`, `total = on_shelf + in_storage + overflow`
-- `settle(p, cases)`: `floor = min(cap, total+cases·qpc)`, `storage = whole cases of remainder`, `overflow = loose remainder`
-- Goal: full shelves, ≥1 case in storage, zero overflow (overflow = unavoidable residue).
-- `logic.order_cases(p)` now delegates to `cases_needed` (used by `/stock`).
-
-**Report fields (Day model + `days` table, migrated by `_migrate`):** customers, weekday, not_found, too_expensive, times_robbed, filthiness (ints); robber_loss, bought_cost, rent, electricity, wages, other_costs (money, stored as positive magnitudes; input may be signed). `day_counts` also has `base_price`, `sell_price` (snapshot at close; written but not read yet — kept for the future day-of-week price/sales comparisons). New tables: `not_found(day_number, sku, qty)`, `too_expensive(day_number, sku, qty)` (per-item lists from screen 3; `store.save_complaints/list_not_found/list_too_expensive`), `price_changes(day_number, sku, old_price, new_price, reason)`. `days.not_found` / `days.too_expensive` kept as derived day totals (sums of the two tables). `franchise_level` / `franchise_experience` were dropped 2026-12-18 (model, table + DB columns via `ALTER TABLE … DROP COLUMN`). `Day.revenue` = income; `Day.expenses` = `Day.total_costs` = sum of all six cost fields; `Day.balance` = revenue − total_costs. Checked: doc's 377 − 3152.40 = **−2775.40** ✓.
-
-**DB was fully reset 2026-12-18** (backup `~/.meks-apps/supermarket-together/main.db.day1-backup`): days/day_counts/orders cleared; products = day-1 start (pasta 30/30/0, water 72/18/0, honey 40/20/0, rice 48/42/0, salt 203/47/0, sugar 65/55/0); `openings(1)` saved = that same snapshot; `honey_cereals.max_full_shelf` set 40 → **48** (half 24) because doc step 3 shows honey floor 48.
-
-**User closed day 1 through the wizard before the board-complaints screen existed** — user confirmed nothing is missing: day 1 had **0 too-expensive and 0 not-found** by reality, so no price changes is correct. Live DB: `days` day 1 (rev 377, expenses 3152.40, customers 50, bought 1052.40, other 2100, weekday 0 = Mon, not_found/too_expensive 0), day_counts day 1 + day 2 openings, 6 orders ($319.50 total), products = doc's after-counts (honey 48/20/9, pasta 30/30/2, rice 48/30/10, salt 203/50/19, sugar 65/40/20, water 72/30/19). Day-1 `day_counts.base_price/sell_price` were 0.0 (columns added after that close) and were backfilled from `products` on 2026-12-18. No reset needed.
-- **Stock purchases are tracked as their own order line, NOT in Expenses** (user chose this).
-- "Adaptation" from foot traffic = sold derived from count snapshots vs customers per day. No receipts exist in game.
+- `settle(p, cases)`: `floor = min(cap, total+cases·qpc)`, `storage` = whole cases of the remainder, `overflow` = loose remainder
+- Goal: full shelf, ≥1 case in storage, overflow only as unavoidable residue.
+- Keep-in-storage rule is `in_storage < qpc` (fill-case spillover does NOT count).
 
 ## Thursday inflation reports (v0.0.22)
-Nav tab **Reports** → `/reports` (read-only list of saved reports: item / old base / new base / computed new sell, newest first) and **New report** → `/reports/new`.
-`/reports/new` form (`report_new.html`): category tabs (basic/dairy/soda) as submit buttons `action=tab:<cat>`; default 6 rows = the six basic items; each row = item select `rsku_{i}`, read-only current base, inflated base input `rnew_{i}`; "+ new entry" (`action=add`) appends one row blank (no form reset, autofocus on the new row); rows on other tabs ride along as hidden `rsku_/rnew_` inputs. `POST /reports/save`.
-On save: for every row with a different non-empty base → `inflation_reports` + `inflation_items` rows, `products.base_price` updated, and a `price_changes` row when `price_for(new_base) != sell_price` (reason `thu inflation base X → Y`, done=0) → dashboard widget + inventory banner pick it up.
-Tables: `inflation_reports(id, day_number, date)`, `inflation_items(report_id, sku, old_base, new_base)`.
-**Note:** day_number recorded = last closed day + 1.
+- **Reports** nav tab → `/reports`: read-only list of saved reports, newest first — Item / Old base / New base / computed New sell.
+- **New report** (`/reports/new`, `report_new.html`): category tab buttons (`action=tab:<cat>`), default 6 rows = the six basic items, each with an item select `rsku_{i}`, read-only current base, and inflated base input `rnew_{i}`; **+ new entry** (`action=add`) appends a row without resetting the form and autofocuses it; rows on other tabs ride along as hidden inputs. `POST /reports/save`.
+- On save: for every row whose base differs → `inflation_reports` + `inflation_items` rows, `products.base_price` updated, and a `price_changes` row when `price_for(new_base) != sell_price` (reason `thu inflation base X → Y`, done=0) → dashboard widget + inventory banner pick it up.
+- Tables: `inflation_reports(id, day_number, date)`, `inflation_items(report_id, sku, old_base, new_base)`.
+- `day_number` recorded = last closed day + 1.
 
-## Furniture tab (v0.0.20)
-`furniture` table: sku, name, price, kwh, count. Seeded on app start (`store.seed_furniture()`, FURNITURE_SEED): checkout_right 1, storage_shelf 2, product_shelf 2, product_shelf_half 1, double_fridge 2 (user's known owned items), prices/kWh from the Essential Furniture screenshots. `/inventory?tab=furniture` edits price + count; `POST /inventory/furniture`; total = price × count. **User should verify the owned counts** (basic_fridge/freezer/standing_freezer seeded 0 — unknown).
+## Inventory page (merged Stock + Prices)
+Sub-tabs (`?tab=`): **Dry Products (category basic) · Dairy Products (dairy) · Soda Products (soda) · Frozen Products (storage `f`) · Furniture**. `TABS` / `TAB_CATEGORY` / `TAB_DEFAULT_STORAGE`; `_inventory_rows(tab)`; new items inherit the tab's category and default storage type; every redirect keeps `tab=`.
 
-## Inventory page (merged Stock + Prices, 2026-12-18)
-`/inventory` has sub-tabs (`?tab=`): **Dry Products (category basic), Dairy Products (dairy), Soda Products (soda), Frozen Products (storage f), Furniture**. `TABS` / `TAB_CATEGORY` / `TAB_DEFAULT_STORAGE` in routes; `_inventory_rows(tab)` filters by category (frozen = storage `f`); new items inherit the tab's category and default storage type; every save redirect keeps `tab=`.
+Product table (one Save): **Cat** (`cat_{sku}` free text), **Type** (`storage_{sku}` dry/fridge/frozen), **Shelf** (`type_{sku}` full/half), on shelf (`shelf_`), storage count (`in_storage_`), overflow, max shelf (`cap_`), half shelf (`half_`), sell price (`sell_`); read-only base, ceiling, profit, margin, status. Buttons: Save, Auto-price all. (Free and Order columns removed v0.0.17.)
 
-Categories (DB, 2026-12-19): basic = 6 (pasta, water, honey, rice, salt, sugar); dairy = 6 (3 cheeses, 2 yogurts, milk brick); soda = 7 (3 packs dry, 4 bottles fridge). Soda display order: cola_pack, soda_pack, decaf_soda_pack, soda_bottle, cola_bottle, sugar_free_soda_bottle, premium_soda (also in `PRODUCT_ORDER`).
+**Add items** (`/inventory/add`, multiple rows, default 3, `+ add row` → `POST /inventory/more-rows`, max 15): `name_i`, `base_price_i`, `case_price_i` (blank → unit×qty), `qty_per_case_i`, `storage_i`, `shelf_type_i`. Capacity/counts not asked (they're filled in later). `sku` derived from the name (`slug_for`). Duplicate names flash and skip. After submit the page re-renders with the **"Right now — truck order"** popup open (`new_items`), inputs `cases_/floor_/storage_/overflow_` → `POST /inventory/truck` (floor becomes `max_full_shelf`, half = cap // 2).
+`+ add row` autofocuses the new row so the page doesn't jump to the top.
 
-One editable product table, one Save: on_shelf, in_storage, overflow, **max_full_shelf (`cap_*`)**, **max_half_shelf (`half_*`)**, sell_price; columns **Cat** (free-text input `cat_{sku}` → `category`), **Type** (dry/fridge/frozen select `storage_{sku}` → `storage`), **Shelf** (full/half select `type_{sku}` → `shelf_type`), base, ceiling, profit, margin, status. NOTE the in-storage COUNT input is `in_storage_{sku}` (renamed v0.0.19; EOD wizard still uses `storage_{sku}` for counts — different form). Free + Order columns removed v0.0.17. Buttons: Save, Auto-price all (`/inventory/auto`).
-Below it an **Add items** form (`/inventory/add`) — **multiple rows at once** (default 3). Fields per row (v0.0.10): `name_i`, `base_price_i` (Price/Unit), `case_price_i` (blank → unit × qty), `qty_per_case_i`, `storage_i` (Dry/Refrigerated/Frozen select). Capacity and counts are NOT asked (unknown until the next EOD): `max_full_shelf`/`max_half_shelf` stay `None`, counts 0.
-"+ 3 more rows" is a submit button (`POST /inventory/more-rows`) that preserves typed values — drafts are rebuilt from the form via `_draft_from_form`/`_draft_indices` and re-rendered (max 15 rows). The truck-order popup was removed in v0.0.10. There are no SKUs in the game: `sku` is derived from the name (`routes.slug_for`: lowercase, spaces→underscores) and only used internally. `sell_price = price_for(base)`, ceiling = 2×base−0.01, category `basic`, storage `d`.
-POST renders `/inventory` with the **"Right now — truck order" popup open** (`new_items=new_products`): per new item inputs `cases_`, `floor_`, `storage_`, `overflow_`; submit posts to `POST /inventory/truck`, which sets counts and `max_full_shelf = floor` (a filled floor is the shelf capacity), `max_half_shelf = cap // 2`. Blank-name rows are skipped; duplicate names flash and are skipped. `store.add_products()` inserts all and re-exports `inventory.json` once.
-**Capacity is NOT part of the EOD wizard** (removed v0.0.15): edit `max_full_shelf` / `max_half_shelf` on `/inventory` (`cap_*`, `half_*` inputs). `_counts_from_form` only reads shelf/storage/overflow.
-New products sort after the six known SKUs (see `PRODUCT_ORDER`).
-CSS: `table.wide` is `table-layout: fixed` with a 180px first (Item) column so names no longer slide under On shelf; every cell `white-space: nowrap`.
+**Furniture tab**: `furniture` table (sku, name, price, kwh, count), seeded once by `store.seed_furniture()` from `FURNITURE_SEED` (prices/kWh from the screenshots). `/inventory?tab=furniture` edits price + owned count; `POST /inventory/furniture`; total = price × count.
+
+## Current world state (user's actual game)
+**3 days closed** (all 2026-12-19 except day 1):
+
+| day | weekday | revenue | costs | bought | other | customers |
+|---|---|---|---|---|---|---|
+| 1 | Mon | 377.00 | 3152.40 | 1052.40 | 2100.00 | 50 |
+| 2 | Tue | 553.00 | 3484.35 | 2884.35 | 600.00 | 47 |
+| 3 | Wed | 639.00 | 2336.35 | 1619.35 | 717.00 | 55 |
+
+Day 1's `other_costs` 2100 = fixtures (checkout 1000 + 2 product shelves 500 + 2 storage shelves 600).
+**Next day = day 4 = Thursday** (inflation day). A **Thursday inflation report exists for day 4** (6 basic items: pasta 1.35→1.50, water 0.89→0.99, honey 2.50→2.78, rice 1.45→1.61, salt 0.45→0.50, sugar 1.49→1.65) and the bases in `products` were updated by it. Only Honey Cereals crossed a price grid step under the old grid (3.50→4.00); that change is marked done.
+No complaints recorded for days 1–3 (all zeros). No pending price changes right now.
+
+**Products (19, source of truth = `main.db`, mirrored in `inventory.json`):**
+
+| sku | name | cat | type | shelf | base | case | qpc | sell | cap | half | f/s/o |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| pasta_penne | Pasta Penne | basic | d | full | 1.50 | 40.50 | 30 | 2.50 | 30 | 15 | 30/30/16 |
+| water_bottle | Water Bottle | basic | d | **half** | 0.99 | 26.70 | 30 | 1.50 | 72 | 36 | 36/30/36 |
+| honey_cereals | Honey Cereals | basic | d | full | 2.78 | 50.00 | 20 | 3.50 | 48 | 24 | 48/20/3 |
+| rice | Rice | basic | d | full | 1.61 | 43.50 | 30 | 2.50 | 48 | 24 | 48/30/8 |
+| salt | Salt | basic | d | **half** | 0.50 | 22.50 | 50 | 0.50 | 203 | 101 | 98/50/98 |
+| sugar | Sugar | basic | d | full | 1.65 | 59.60 | 40 | 2.50 | 65 | 32 | 65/40/38 |
+| emmental_cheese | Emmental Cheese | dairy | r | full | 1.83 | 146.40 | 80 | 3.00 | 162 | 81 | 162/80/54 |
+| gruyere_cheese | Gruyere Cheese | dairy | r | full | 2.25 | 180.00 | 80 | 3.00 | 162 | 81 | 162/80/46 |
+| skimmed_cheese | Skimmed Cheese | dairy | r | full | 2.35 | 188.00 | 80 | 3.50 | 162 | 81 | 162/80/53 |
+| fruit_yoghurt | Fruit Yogurt | dairy | r | full | 2.60 | 65.00 | 25 | 3.50 | 28 | 14 | 28/25/14 |
+| vanilla_yoghurt | Vanilla Yogurt | dairy | r | full | 3.95 | 98.75 | 25 | 5.50 | 28 | 14 | 28/25/18 |
+| milk_brick | Milk Brick | dairy | d | full | 0.91 | 27.30 | 30 | 1.50 | 72 | 36 | 72/30/21 |
+| cola_pack | Cola Pack | soda | d | full | 1.80 | 54.00 | 30 | 3.00 | 66 | 33 | 66/30/14 |
+| soda_pack | Soda Pack | soda | d | full | 2.10 | 63.00 | 30 | 3.00 | 66 | 33 | 66/30/10 |
+| decaf_soda_pack | Decaf Soda Pack | soda | d | full | 4.00 | 120.00 | 30 | 5.50 | 66 | 33 | 66/30/8 |
+| soda_bottle | Soda Bottle | soda | r | full | 1.50 | 30.00 | 20 | 2.50 | 24 | 12 | 24/20/1 |
+| cola_bottle | Cola Bottle | soda | r | full | 1.80 | 36.00 | 20 | 3.00 | 27 | 13 | 24/20/0 |
+| sugar_free_soda_bottle | Sugar Free Soda Bottle | soda | r | full | 2.25 | 45.00 | 20 | 3.00 | 27 | 13 | 27/20/3 |
+| premium_soda | Premium Soda | soda | r | full | 3.00 | 60.00 | 20 | 4.00 | 27 | 13 | 27/20/3 |
+
+Categories: **basic** = 6 (pasta, water, honey, rice, salt, sugar); **dairy** = 6 (3 cheeses, 2 yogurts, milk brick); **soda** = 7 (3 packs dry, 4 bottles fridge). Display order = `PRODUCT_ORDER` (basic → dairy → milk brick → sodas in the user's order: Cola Pack, Soda Pack, Decaf Soda Pack, Soda Bottle, Cola Bottle, Sugar Free Soda Bottle, Premium Soda).
+`max_full_shelf` = floor of a 100%-full shelf; `max_half_shelf = cap // 2`.
+`inventory.json` mirrors the DB; `openings(4)` snapshot exists (day 4 opening).
+
+**Furniture owned (Furniture tab):** Checkout (Right) 1 · Storage Shelf 2 · Product Shelf 2 · Product Shelf (Half) 1 · Double Fridge 2 — everything else 0 (user should verify; also a cashier was hired 2026-12-19).
+
+## Open items / known gaps
+- **Loans are not tracked anywhere.** History: $5,000 loan taken, repayment **$5,400**, **$1,800 paid** → **$3,600 outstanding**; active balance **$2,534.65** at 2026-12-19. Proposed (not built): `Day.loan` field + input on EOD screen 5, `Day.balance = revenue + loan − total_costs`, backfill day 1 loan 5000.
+- **Recycled boxes** are not tracked (physical count or the $1.50/box income). Asked the user: does the game's reported income already include it, live counter vs per-day snapshot, and whether $8 buyback happens. Not built.
+- **`shelf_type` is not wired into the truck order** — math still uses `max_full_shelf` only. Water Bottle and Salt are now set to `half`.
+- **`keep_cases` streak rule (deferred)** — bump cases-to-keep when an item sits on the not-found list several days running; user said "go with what we have for now". Do not build unless asked.
+- **Day-of-week price/sales comparisons** (last week / month / quarter / year) — agreed in principle, not built. `day_counts.base_price/sell_price` snapshots are written at each close for exactly this.
+- `year` = `(day_number − 1) // days_per_year + 1` with `days_per_year = 365` in config — the game's real year length is unconfirmed. Idea: a Year input on EOD step 1 like the weekday.
+- `orders` have no page of their own (only the Dashboard "Stock orders" card and the EOD screens).
+- `paths.AppConfig` Qt fields (`theme`, `window_width`, `window_height`) are vestigial.
+
+## Dead code already removed
+`logic.restock_from_storage`, `logic.sold_between`, `logic.order_cases`, `logic.on_mark`, `logic.grid_ceiling`, `logic.STEP`, `store.add_product`, `store.save_product`, `store.delete_day`, `store.list_day_prices`, `store.list_complaints`, `routes._fmt`, `routes.f1_cost`, `yearly.prev_counts`, `stock.html`, `prices.html`, `eod_prices.html`.
 
 ## Verify commands
 ```bash
 cd .../supermarket-together
 .venv/bin/python -m src.main                 # → http://127.0.0.1:5000 (debug+reloader)
-.venv/bin/python -c "from src.web import create_app; c=create_app().test_client(); print([(p,c.get(p).status_code) for p in ['/','/stock','/prices','/days','/yearly','/eod']])"
+.venv/bin/python -c "from src.web import create_app; c=create_app().test_client(); print([(p,c.get(p).status_code) for p in ['/','/inventory','/reports','/days','/yearly','/eod']])"
+curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/
 ```
-A server was left running detached: log `/tmp/supermarket_together.log`. May or may not still be alive in a new session — check `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/` before restarting.
-
-## Known gaps / next steps
-- **Shelf type per item — built v0.0.18**: `Product.shelf_type: Literal['full','half']` (default `full`), DB column via migration, shown/editable as a select on `/inventory` (input name `type_{sku}`) and on the add-item rows (`shelf_type_{i}`). NOTE: nothing in the truck-order math reads it yet — capacity math still uses `max_full_shelf`; wire it in when half-shelf items exist.
-- Day 1 opening snapshot now exists (saved in the 2026-12-18 reset), so Dashboard "Sold" works for day 1.
-- Water Bottle 1-vs-2 cases: **closed** — user said their own math was wrong; day 2 starts from accurate counts. No action.
-- **`keep_cases` streak rule (deferred 2026-12-18)**: user proposed raising the per-item cases-to-keep when an item is on the not-found list several days in a row (bump `keep_cases` +1, reset streak on a clean day, drop back via the no-overflow rule). User then said: stop the math back-and-forth, **go with what we have for now** and adjust along the way. Not built — do not build unless asked.
-- `year` is computed from `day_number // days_per_year` — game year length not confirmed (currently 365 in config).
-- No `counts`/`ledger` per-item ledger table; Day revenue/expenses are single totals.
-- `orders` aren't shown on a page yet — only the Dashboard aggregate card (`order_total`).
-- Dead code removed 2026-12-18: `logic.restock_from_storage`, `logic.sold_between`, `store.add_product`, `store.save_product`, `store.delete_day`, `store.list_day_prices`, `store.list_complaints`, `routes._fmt`, `routes.f1_cost`, the unused `prev_counts` in `yearly`. Left: `paths.AppConfig` Qt fields (`theme`, `window_width`, `window_height`).
+A server was left running detached; its log is `/tmp/supermarket_together.log`. Check with curl before restarting.
 
 ## Session history (condensed)
-1. Read 3 OCR'd inventory screenshots; only added `name` fields.
+1. Read 3 OCR'd inventory screenshots; added `name` fields.
 2. Re-categorized to dry/refrigerated/frozen → reverted to flat + per-item `storage` flag (d/r/f).
-3. Added `max_full_shelf` / `max_half_shelf` (user filled manually), `sell_price`, `on_shelf`, `in_storage`, `overflow`.
-4. Built PySide6+Fluent app (stripped later once user asked for Flask).
-5. Wrote `fixtures.json`; computed fresh-start plan and reconciled the $600 storage-shelf gap.
-6. Converted to Flask; added customers, yearly page; added EOD 3-step flow + `orders` table.
-7. Every smoke test was reverted afterwards — DB/JSON are at user's real state.
+3. Added `max_full_shelf` / `max_half_shelf`, `sell_price`, `on_shelf`, `in_storage`, `overflow`.
+4. Built a PySide6+Fluent app (stripped once the user asked for Flask).
+5. Wrote `fixtures.json`; reconciled the $600 storage-shelf gap.
+6. Converted to Flask; customers + yearly page; EOD flow + `orders` table.
+7. Truck-order formula derived from the user's `EOD_PROCESS.md` and verified against all 6 rows.
+8. Reset the DB to the day-1 start; user closed day 1.
+9. Wizard reordered to the 5 in-game steps; complaints moved to per-item tables; price check folded into the report screen.
+10. Intake of dairy + soda items (19 products), category/shelf-type fields, inventory sub-tabs, furniture ledger.
+11. Thursday inflation reports screen + price-change notifications; $0.50 pricing grid removed.
+12. Days 2 and 3 closed by the user; day 4 (Thu) inflation report entered.
 
 ## User preferences
 - No comments in code. No god files. Separate UI / logic / data.
-- Don't over-engineer; user is cost-sensitive about API usage.
+- Don't over-engineer; cost-sensitive about API usage.
 - Confirm before proceeding on design decisions; they walk through the game step by step.
+- Keep the math simple — when a discussion gets too deep they say "go with what we have" and revisit later.
+- Page scroll must never jump to the top on row-add; forms must never reset on row-add.
