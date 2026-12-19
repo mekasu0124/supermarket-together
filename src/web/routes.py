@@ -131,11 +131,12 @@ def _draft_indices(form):
     )
 
 
-def _render_inventory(drafts):
+def _render_inventory(drafts, new_items=None):
     return render_template(
         "inventory.html",
         rows=_inventory_rows(),
         drafts=drafts,
+        new_items=new_items or [],
     )
 
 
@@ -156,8 +157,8 @@ def inventory():
 def inventory_more_rows():
     form = request.form
     drafts = [_draft_from_form(form, i) for i in _draft_indices(form)]
-    extra = max(1, min(int(form.get("extra_rows") or 3), ADD_ROW_MAX - len(drafts)))
-    drafts.extend(_blank_drafts(extra))
+    if len(drafts) < ADD_ROW_MAX:
+        drafts.extend(_blank_drafts(1))
     return _render_inventory(drafts)
 
 
@@ -232,6 +233,43 @@ def inventory_add():
 
     store.add_products(new_products)
     flash(f"{len(new_products)} item(s) added", "ok")
+    return _render_inventory(_blank_drafts(), new_items=new_products)
+
+
+@bp.post("/inventory/truck")
+def inventory_truck():
+    form = request.form
+    products = {p.sku: p for p in store.list_products()}
+    updated = []
+    try:
+        for key in form:
+            if not key.startswith("cases_"):
+                continue
+            sku = key[len("cases_"):]
+            p = products.get(sku)
+            if p is None:
+                continue
+            floor = int(form.get(f"floor_{sku}") or 0)
+            storage = int(form.get(f"storage_{sku}") or 0)
+            overflow = int(form.get(f"overflow_{sku}") or 0)
+            cap = floor or p.max_full_shelf
+            updated.append(
+                p.model_copy(
+                    update={
+                        "on_shelf": floor,
+                        "in_storage": storage,
+                        "overflow": overflow,
+                        "max_full_shelf": cap,
+                        "max_half_shelf": cap // 2 if cap else p.max_half_shelf,
+                    }
+                )
+            )
+    except ValueError:
+        flash("Counts must be whole numbers", "error")
+        return redirect(url_for("main.inventory"))
+    if updated:
+        store.save_products(updated)
+        flash(f"{len(updated)} item(s) updated", "ok")
     return redirect(url_for("main.inventory"))
 
 

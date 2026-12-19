@@ -5,6 +5,18 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.11] - 2026-12-18
+
+### Added
+- "Right now — truck order" popup is back as an input screen after adding
+  items: per new item, enter cases bought, floor, storage and overflow
+  (`POST /inventory/truck`). A filled floor sets the item's shelf capacity
+  (`max_full_shelf = floor`, `max_half_shelf = floor // 2`).
+
+### Changed
+- "+ 3 more rows" is now "+ add row" and adds a single row while preserving
+  everything already typed.
+
 ## [0.0.10] - 2026-12-18
 
 ### Added
