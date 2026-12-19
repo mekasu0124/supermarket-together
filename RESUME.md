@@ -133,7 +133,9 @@ Product table (one Save): **Keep cases** (`keep_{sku}`) · **Cat** (`cat_{sku}` 
 | 3 | Wed | 639.00 | 2336.35 | 1619.35 | 717.00 | 55 |
 
 Day 1's `other_costs` 2100 = fixtures (checkout 1000 + 2 product shelves 500 + 2 storage shelves 600).
-**Days 1–3 are closed; day 4 (Thu) is NOT yet closed in the app** — the game is already on **Friday**. The 6 basic bases stay at the inflated values (pasta 1.50, water 0.99, honey 2.78, rice 1.61, salt 0.50, sugar 1.65) because inflation is cumulative. Report id 1 (day 4) records 1.35→1.50 etc.
+**Days 1–3 are closed; day 4 (Thu) is NOT yet closed in the app** — the user has finished the day in game and is about to run the day-4 report. The 6 basic bases stay at the inflated values (pasta 1.50, water 0.99, honey 2.78, rice 1.61, salt 0.50, sugar 1.65) because inflation is cumulative. Report id 1 (day 4) records 1.35→1.50 etc.
+
+**The user wants the loan paid off and has said so.** Loan state: $5,000 borrowed, repay **$5,400**, **$1,800 paid** → **$3,600 outstanding** (active balance $2,534.65 at 2026-12-19). Nothing about the loan is recorded in the DB yet — the app's balances are therefore wrong (day 1 shows −$2,775.40 but taking the 5k into account it was +$2,224.60).
 No complaints recorded for days 1–3 (all zeros). **All prices are set (2026-12-19):** the 26 pending rows were applied — every `sell_price` now equals `price_for(base)`, every product is `priced`, `price_changes` is 52 rows all `done = 1`, and the dashboard reads 0 pending. The pending list is **derived** by `routes._pending_changes()` so it cannot go stale; `POST /price-changes/done` applies the new prices to `products.sell_price` and sets `priced = True`.
 
 **Products (26 = 19 + 7 new sodas, source of truth = `main.db`, mirrored in `inventory.json`):**
@@ -175,7 +177,7 @@ Categories: **basic** = 6 (pasta, water, honey, rice, salt, sugar); **dairy** = 
 **Furniture owned (Furniture tab):** Checkout (Right) 1 · Storage Shelf 2 · Product Shelf 2 · Product Shelf (Half) 1 · Double Fridge 2 — everything else 0 (user should verify; also a cashier was hired 2026-12-19).
 
 ## Open items / known gaps
-- **Loans are not tracked anywhere.** History: $5,000 loan taken, repayment **$5,400**, **$1,800 paid** → **$3,600 outstanding**; active balance **$2,534.65** at 2026-12-19. Proposed (not built): `Day.loan` field + input on EOD screen 5, `Day.balance = revenue + loan − total_costs`, backfill day 1 loan 5000.
+- **Loans are not tracked anywhere (top open item).** $5,000 borrowed, repay **$5,400**, **$1,800 paid** → **$3,600 outstanding**; active balance $2,534.65 at 2026-12-19. Design sketched (not built): `Day.loan` signed field + money input on EOD step 5 (+ taken / − repaid), `Day.balance = revenue + loan − total_costs`, backfill day 1 with `+5000`, and a dashboard loan tracker (borrowed / repay / paid / outstanding). **Three questions asked and not yet answered:** (1) does the repayment show as its own line in the red-button report, or just leave cash silently; (2) which day did the $1,800 go out on; (3) is one signed field OK vs separate taken/repaid fields.
 - **Recycled boxes** are not tracked (physical count or the $1.50/box income). Asked the user: does the game's reported income already include it, live counter vs per-day snapshot, and whether $8 buyback happens. Not built.
 - **`shelf_type` is wired (v0.0.31).** `Product.shelf_cap` = `max_half_shelf` when `shelf_type == 'half'` (fallback `max_full_shelf // 2`), else `max_full_shelf`; `par_units`, `settle`, `keep_cases_for` and the dashboard capacity all use it. Water Bottle and Salt are currently `half`.
 - **No half fridge** — the refrigerated half shelf is the **Basic Fridge** (0.4 kWh, 1 owned); Double Fridge (0.8 kWh, 3 owned) is full. Dry half shelves: Product Shelf (Half) $175 — 1 owned.
