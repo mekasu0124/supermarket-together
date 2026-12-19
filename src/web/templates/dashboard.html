@@ -35,7 +35,7 @@
     {% endif %}
     {% if changes %}
     <table>
-      <thead><tr><th>Item</th><th class="num">From</th><th class="num">To</th><th>Why</th><th>Done</th></tr></thead>
+      <thead><tr><th>Item</th><th class="num">From</th><th class="num">To</th><th>Why</th></tr></thead>
       <tbody>
       {% for c in changes %}
         <tr>
@@ -43,7 +43,6 @@
           <td class="num dim">{{ '$%.2f'|format(c.old_price) if c.old_price else '—' }}</td>
           <td class="num {{ 'bad' if c.new_price > c.old_price else 'ok' }}">${{ '%.2f'|format(c.new_price) }}</td>
           <td class="dim">{{ c.reason }}</td>
-          <td class="{{ 'ok' if c.done else 'warn' }}">{{ 'done' if c.done else 'pending' }}</td>
         </tr>
       {% endfor %}
       </tbody>

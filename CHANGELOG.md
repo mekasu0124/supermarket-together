@@ -5,6 +5,24 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning starts at `0.0.1` and steps by `0.0.1`.
 
+## [0.0.20] - 2026-12-19
+
+### Added
+- **Inventory sub-tabs**: Dry Products / Dairy Products / Frozen Products /
+  Furniture (`/inventory?tab=dry|dairy|frozen|furniture`). Product tabs filter
+  the table by `storage`; new-item rows default to the active tab's type.
+- **Furniture tab** + `furniture` table (sku, name, price, kwh, count) seeded
+  from the Essential Furniture screenshots; editable price + owned count and a
+  furniture total (`POST /inventory/furniture`, `store.seed_furniture()` on
+  app start, `list_furniture()`, `save_furniture()`).
+
+### Changed
+- Start Day Report popup lists **only pending** price changes (done ones are
+  no longer carried in the list); the Done column is gone — the card count and
+  the inventory banner count the pending changes.
+- "+ add row" autofocuses the new row's name field so the browser scrolls to
+  it instead of jumping back to the top.
+
 ## [0.0.19] - 2026-12-19
 
 ### Added

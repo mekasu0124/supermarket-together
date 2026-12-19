@@ -17,7 +17,7 @@
         "water_bottle": {
             "name": "Water Bottle",
             "storage": "d",
-            "shelf_type": "full",
+            "shelf_type": "half",
             "base_price": 0.89,
             "case_price": 26.7,
             "qty_per_case": 30,
@@ -59,7 +59,7 @@
         "salt": {
             "name": "Salt",
             "storage": "d",
-            "shelf_type": "full",
+            "shelf_type": "half",
             "base_price": 0.45,
             "case_price": 22.5,
             "qty_per_case": 50,
@@ -83,6 +83,118 @@
             "on_shelf": 65,
             "in_storage": 40,
             "overflow": 6
+        },
+        "milk_brick": {
+            "name": "Milk Brick",
+            "storage": "d",
+            "shelf_type": "full",
+            "base_price": 0.91,
+            "case_price": 27.3,
+            "qty_per_case": 30,
+            "sell_price": 1.5,
+            "max_full_shelf": 72,
+            "max_half_shelf": 36,
+            "on_shelf": 72,
+            "in_storage": 30,
+            "overflow": 29
+        },
+        "cola_bottle": {
+            "name": "Cola Bottle",
+            "storage": "r",
+            "shelf_type": "full",
+            "base_price": 1.8,
+            "case_price": 36.0,
+            "qty_per_case": 20,
+            "sell_price": 3.0,
+            "max_full_shelf": 27,
+            "max_half_shelf": 13,
+            "on_shelf": 27,
+            "in_storage": 20,
+            "overflow": 13
+        },
+        "cola_pack": {
+            "name": "Cola Pack",
+            "storage": "d",
+            "shelf_type": "full",
+            "base_price": 1.8,
+            "case_price": 54.0,
+            "qty_per_case": 30,
+            "sell_price": 3.0,
+            "max_full_shelf": 66,
+            "max_half_shelf": 33,
+            "on_shelf": 66,
+            "in_storage": 30,
+            "overflow": 24
+        },
+        "decaf_soda_pack": {
+            "name": "Decaf Soda Pack",
+            "storage": "d",
+            "shelf_type": "full",
+            "base_price": 4.0,
+            "case_price": 120.0,
+            "qty_per_case": 30,
+            "sell_price": 5.5,
+            "max_full_shelf": 66,
+            "max_half_shelf": 33,
+            "on_shelf": 66,
+            "in_storage": 30,
+            "overflow": 24
+        },
+        "premium_soda": {
+            "name": "Premium Soda",
+            "storage": "r",
+            "shelf_type": "full",
+            "base_price": 3.0,
+            "case_price": 60.0,
+            "qty_per_case": 20,
+            "sell_price": 4.0,
+            "max_full_shelf": 27,
+            "max_half_shelf": 13,
+            "on_shelf": 27,
+            "in_storage": 20,
+            "overflow": 13
+        },
+        "soda_bottle": {
+            "name": "Soda Bottle",
+            "storage": "r",
+            "shelf_type": "full",
+            "base_price": 1.5,
+            "case_price": 30.0,
+            "qty_per_case": 20,
+            "sell_price": 2.5,
+            "max_full_shelf": 24,
+            "max_half_shelf": 12,
+            "on_shelf": 24,
+            "in_storage": 20,
+            "overflow": 16
+        },
+        "soda_pack": {
+            "name": "Soda Pack",
+            "storage": "d",
+            "shelf_type": "full",
+            "base_price": 2.1,
+            "case_price": 63.0,
+            "qty_per_case": 30,
+            "sell_price": 3.0,
+            "max_full_shelf": 66,
+            "max_half_shelf": 33,
+            "on_shelf": 66,
+            "in_storage": 30,
+            "overflow": 24
+        },
+        "sugar_free_soda_bottle": {
+            "name": "Sugar Free Soda Bottle",
+            "storage": "r",
+            "shelf_type": "full",
+            "base_price": 2.25,
+            "case_price": 45.0,
+            "qty_per_case": 20,
+            "sell_price": 3.0,
+            "max_full_shelf": 27,
+            "max_half_shelf": 13,
+            "on_shelf": 27,
+            "in_storage": 20,
+            "overflow": 13
         }
     },
     "dairy": {
@@ -155,20 +267,6 @@
             "on_shelf": 28,
             "in_storage": 25,
             "overflow": 2
-        },
-        "milk_brick": {
-            "name": "Milk Brick",
-            "storage": "r",
-            "shelf_type": "full",
-            "base_price": 0.91,
-            "case_price": 27.3,
-            "qty_per_case": 30,
-            "sell_price": 1.5,
-            "max_full_shelf": 72,
-            "max_half_shelf": 36,
-            "on_shelf": 72,
-            "in_storage": 30,
-            "overflow": 29
         }
     }
 }

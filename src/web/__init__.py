@@ -7,6 +7,7 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = "supermarket-together"
     store.seed_from_json()
+    store.seed_furniture()
 
     from .routes import bp
 

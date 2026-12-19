@@ -106,6 +106,37 @@ class PriceChangeRow(Base):
     done = Column(Integer, default=0)
 
 
+class FurnitureRow(Base):
+    __tablename__ = "furniture"
+
+    sku = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    price = Column(Float, default=0.0)
+    kwh = Column(Float, default=0.0)
+    count = Column(Integer, default=0)
+
+
+FURNITURE_SEED = (
+    ("checkout_right", "Checkout (Right)", 1000, 0.0, 1),
+    ("checkout_left", "Checkout (Left)", 1000, 0.0, 0),
+    ("self_checkout", "Self-checkout", 2500, 0.15, 0),
+    ("storage_shelf", "Storage Shelf", 300, 0.0, 2),
+    ("storage_shelf_unlabeled", "Storage Shelf (Unlabeled)", 300, 0.0, 0),
+    ("product_shelf", "Product Shelf", 250, 0.0, 2),
+    ("product_shelf_half", "Product Shelf (Half)", 175, 0.0, 1),
+    ("corner_shelf_big", "Corner Shelf (Big)", 600, 0.0, 0),
+    ("corner_shelf_small", "Corner Shelf (Small)", 300, 0.0, 0),
+    ("pegboard_shelf", "Pegboard Shelf", 325, 0.0, 0),
+    ("produce_shelf_a", "Produce Shelf A", 300, 0.0, 0),
+    ("produce_shelf_b", "Produce Shelf B", 300, 0.0, 0),
+    ("produce_shelf_b_half", "Produce Shelf B (Half)", 175, 0.0, 0),
+    ("basic_fridge", "Basic Fridge", 350, 0.4, 0),
+    ("double_fridge", "Double Fridge", 600, 0.8, 2),
+    ("freezer", "Freezer", 350, 1.0, 0),
+    ("standing_freezer", "Standing Freezer", 1400, 2.0, 0),
+)
+
+
 _engine = None
 _Session = None
 
@@ -532,3 +563,44 @@ def list_orders(day_number: int | None = None) -> list[dict]:
             }
             for r in s.scalars(q)
         ]
+
+
+def seed_furniture() -> None:
+    with session() as s:
+        if s.scalars(select(FurnitureRow)).first() is not None:
+            return
+        for sku, name, price, kwh, count in FURNITURE_SEED:
+            s.add(
+                FurnitureRow(
+                    sku=sku, name=name, price=price, kwh=kwh, count=count
+                )
+            )
+        s.commit()
+
+
+def list_furniture() -> list[dict]:
+    with session() as s:
+        rows = s.scalars(
+            select(FurnitureRow).order_by(FurnitureRow.price, FurnitureRow.name)
+        )
+        return [
+            {
+                "sku": r.sku,
+                "name": r.name,
+                "price": r.price,
+                "kwh": r.kwh,
+                "count": r.count,
+            }
+            for r in rows
+        ]
+
+
+def save_furniture(items: list[dict]) -> None:
+    with session() as s:
+        for item in items:
+            row = s.get(FurnitureRow, item["sku"])
+            if row is None:
+                continue
+            row.count = item["count"]
+            row.price = item["price"]
+        s.commit()

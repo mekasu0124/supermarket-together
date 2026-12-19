@@ -16,9 +16,53 @@
   </form>
 </div>
 {% endif %}
+
+<nav class="subnav">
+  {% for key, label, _ in tabs %}
+  {% if key == 'furniture' %}
+  <a href="{{ url_for('main.inventory', tab=key) }}" class="{{ 'active' if tab == key }}">{{ label }}</a>
+  {% else %}
+  <a href="{{ url_for('main.inventory', tab=key) }}" class="{{ 'active' if tab == key }}">{{ label }}</a>
+  {% endif %}
+  {% endfor %}
+</nav>
+
+{% if tab == 'furniture' %}
+<p class="sub">What you own. Count is editable; total is price × count.</p>
+<form method="post" action="{{ url_for('main.inventory_furniture') }}">
+<input type="hidden" name="tab" value="furniture">
+<table class="wide">
+  <thead>
+    <tr>
+      <th>Furniture</th>
+      <th class="num">Price</th>
+      <th class="num">kWh</th>
+      <th class="num">Owned</th>
+      <th class="num">Total</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for f in furniture %}
+    <tr>
+      <td>{{ f.name }}</td>
+      <td><input type="number" step="0.01" min="0" name="fprice_{{ f.sku }}" value="{{ '%.2f'|format(f.price) }}"></td>
+      <td class="num dim">{{ '%.2f'|format(f.kwh) if f.kwh else '—' }}</td>
+      <td><input type="number" min="0" name="count_{{ f.sku }}" value="{{ f.count }}"></td>
+      <td class="num {{ 'dim' if not f.count }}">${{ '{:,.2f}'.format(f.price * f.count) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="actions">
+  <button class="primary" type="submit">Save</button>
+  <strong>Furniture value: ${{ '{:,.2f}'.format(furniture_total) }}</strong>
+</div>
+</form>
+{% else %}
 <p class="sub">Live counts and prices. Base and ceiling only change when the game changes them — update base in the EOD price check.</p>
 
 <form method="post" action="{{ url_for('main.inventory_save') }}">
+<input type="hidden" name="tab" value="{{ tab }}">
 <table class="wide" style="table-layout: fixed">
   <thead>
     <tr>
@@ -70,6 +114,8 @@
       <td class="num">{{ row.margin }}%</td>
       <td class="{{ 'bad' if row.status == 'TOO HIGH' else ('warn' if row.status == 'OFF MARK' else 'ok') }}">{{ row.status }}</td>
     </tr>
+  {% else %}
+    <tr><td colspan="15" class="dim">Nothing in this category yet.</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -81,6 +127,7 @@
 
 <h2 style="margin-top: 28px" id="add-item">Add items</h2>
 <form method="post" action="{{ url_for('main.inventory_add') }}">
+<input type="hidden" name="tab" value="{{ tab }}">
 <table class="add-item">
   <thead>
     <tr>
@@ -95,14 +142,14 @@
   <tbody>
   {% for d in drafts %}
     {% set i = loop.index0 %}
-    <tr>
-      <td><input type="text" name="name_{{ i }}" value="{{ d.name }}" placeholder="Coca-Cola"></td>
+    <tr id="add-row-{{ i }}">
+      <td><input type="text" name="name_{{ i }}" value="{{ d.name }}" placeholder="Coca-Cola"{{ ' autofocus' if focus_index is not none and i == focus_index }}></td>
       <td><input type="number" step="0.01" min="0" name="base_price_{{ i }}" value="{{ d.base_price }}" placeholder="0.00"></td>
       <td><input type="number" step="0.01" min="0" name="case_price_{{ i }}" value="{{ d.case_price }}" placeholder="unit × qty"></td>
       <td><input type="number" min="1" name="qty_per_case_{{ i }}" value="{{ d.qty_per_case }}" placeholder="1"></td>
       <td>
         <select name="storage_{{ i }}">
-          <option value="d" {{ 'selected' if d.storage != 'r' and d.storage != 'f' }}>Dry</option>
+          <option value="d" {{ 'selected' if d.storage == 'd' }}>Dry</option>
           <option value="r" {{ 'selected' if d.storage == 'r' }}>Refrigerated</option>
           <option value="f" {{ 'selected' if d.storage == 'f' }}>Frozen</option>
         </select>
@@ -126,12 +173,13 @@
 
 {% if new_items %}
 <div class="modal open" id="truck-order">
-  <a class="modal-backdrop" href="{{ url_for('main.inventory') }}"></a>
+  <a class="modal-backdrop" href="{{ url_for('main.inventory', tab=tab) }}"></a>
   <div class="modal-body">
-    <a class="modal-close" href="{{ url_for('main.inventory') }}">&times;</a>
+    <a class="modal-close" href="{{ url_for('main.inventory', tab=tab) }}">&times;</a>
     <h2>Right now — truck order</h2>
     <p class="sub">Enter the cases you had to buy and what the counts are now. A filled floor becomes the item's shelf capacity.</p>
     <form method="post" action="{{ url_for('main.inventory_truck') }}">
+    <input type="hidden" name="tab" value="{{ tab }}">
     <table>
       <thead>
         <tr>
@@ -160,5 +208,6 @@
     </form>
   </div>
 </div>
+{% endif %}
 {% endif %}
 {% endblock %}

@@ -42,7 +42,9 @@ def dashboard():
     stock = stock_value(products)
     revenue = expected_revenue(products)
     orders = store.list_orders()
-    changes = store.list_price_changes(pending_first=True)
+    changes = [
+        c for c in store.list_price_changes(pending_first=True) if not c["done"]
+    ]
 
     capacity = sum(p.max_full_shelf or 0 for p in products)
     on_shelf = sum(p.on_shelf for p in products)
@@ -80,7 +82,7 @@ def dashboard():
         profit=round(revenue - stock, 2),
         order_total=round(sum(o["cost"] for o in orders), 2),
         changes=changes,
-        pending_changes=sum(1 for c in changes if not c["done"]),
+        pending_changes=len(changes),
         names=names,
         days_closed=len(days),
         capacity=capacity,
@@ -97,9 +99,20 @@ def dashboard():
     )
 
 
-def _inventory_rows():
+TABS = (
+    ("dry", "Dry Products", "d"),
+    ("dairy", "Dairy Products", "r"),
+    ("frozen", "Frozen Products", "f"),
+    ("furniture", "Furniture", None),
+)
+TAB_STORAGE = {key: storage for key, _, storage in TABS}
+
+
+def _inventory_rows(storage=None):
     rows = []
     for p in store.list_products():
+        if storage and p.storage != storage:
+            continue
         rows.append(
             {
                 "p": p,
@@ -135,15 +148,27 @@ def _draft_indices(form):
     )
 
 
-def _render_inventory(drafts, new_items=None):
+def _render_inventory(
+    drafts, new_items=None, tab="dry", focus_index=None, scroll=None
+):
     pending = [c for c in store.list_price_changes(pending_first=True) if not c["done"]]
     days = store.list_days()
     next_number = max((d.day_number for d in days), default=0) + 1
+    storage = TAB_STORAGE.get(tab)
+    furniture = store.list_furniture() if tab == "furniture" else []
     return render_template(
         "inventory.html",
-        rows=_inventory_rows(),
+        tabs=TABS,
+        tab=tab,
+        rows=_inventory_rows(storage),
+        furniture=furniture,
+        furniture_total=round(
+            sum(f["price"] * f["count"] for f in furniture), 2
+        ),
         drafts=drafts,
         new_items=new_items or [],
+        focus_index=focus_index,
+        scroll=scroll,
         pending_changes=len(pending),
         inflation_day=is_inflation_day(next_number),
         inflation_label=WEEKDAYS[INFLATION_WEEKDAY],
@@ -154,22 +179,38 @@ def _blank_drafts(count: int = ADD_ROW_DEFAULT):
     return [_draft_from_form({}, 0) for _ in range(count)]
 
 
+def _tab_arg(default="dry"):
+    tab = request.args.get("tab") or request.form.get("tab") or default
+    return tab if tab in TAB_STORAGE else default
+
+
 @bp.get("/inventory")
 def inventory():
     try:
         count = int(request.args.get("rows") or ADD_ROW_DEFAULT)
     except ValueError:
         count = ADD_ROW_DEFAULT
-    return _render_inventory(_blank_drafts(max(1, min(count, ADD_ROW_MAX))))
+    tab = _tab_arg()
+    drafts = _blank_drafts(max(1, min(count, ADD_ROW_MAX)))
+    storage = TAB_STORAGE.get(tab)
+    for d in drafts:
+        if storage:
+            d["storage"] = storage
+    return _render_inventory(drafts, tab=tab)
 
 
 @bp.post("/inventory/more-rows")
 def inventory_more_rows():
     form = request.form
+    tab = _tab_arg()
     drafts = [_draft_from_form(form, i) for i in _draft_indices(form)]
+    focus = None
     if len(drafts) < ADD_ROW_MAX:
-        drafts.extend(_blank_drafts(1))
-    return _render_inventory(drafts)
+        new = _draft_from_form({}, 0)
+        new["storage"] = TAB_STORAGE.get(tab) or "d"
+        drafts.append(new)
+        focus = len(drafts) - 1
+    return _render_inventory(drafts, tab=tab, focus_index=focus)
 
 
 @bp.post("/inventory")
@@ -194,10 +235,10 @@ def inventory_save():
         ]
     except (KeyError, ValueError):
         flash("Counts must be whole numbers and prices must be numbers", "error")
-        return redirect(url_for("main.inventory"))
+        return redirect(url_for("main.inventory", tab=_tab_arg()))
     store.save_products(updated)
     flash("Inventory updated", "ok")
-    return redirect(url_for("main.inventory"))
+    return redirect(url_for("main.inventory", tab=_tab_arg()))
 
 
 def slug_for(name: str) -> str:
@@ -243,7 +284,7 @@ def inventory_add():
 
     if not new_products:
         flash("Nothing to add", "error")
-        return redirect(url_for("main.inventory"))
+        return redirect(url_for("main.inventory", tab=_tab_arg()))
 
     store.add_products(new_products)
     days = store.list_days()
@@ -261,7 +302,13 @@ def inventory_add():
         ],
     )
     flash(f"{len(new_products)} item(s) added", "ok")
-    return _render_inventory(_blank_drafts(), new_items=new_products)
+    tab = _tab_arg()
+    drafts = _blank_drafts()
+    storage = TAB_STORAGE.get(tab)
+    for d in drafts:
+        if storage:
+            d["storage"] = storage
+    return _render_inventory(drafts, new_items=new_products, tab=tab)
 
 
 @bp.post("/price-changes/done")
@@ -305,7 +352,7 @@ def inventory_truck():
     if updated:
         store.save_products(updated)
         flash(f"{len(updated)} item(s) updated", "ok")
-    return redirect(url_for("main.inventory"))
+    return redirect(url_for("main.inventory", tab=_tab_arg()))
 
 
 @bp.post("/inventory/auto")
@@ -318,7 +365,7 @@ def inventory_auto_price():
         ]
     )
     flash("Prices applied", "ok")
-    return redirect(url_for("main.inventory"))
+    return redirect(url_for("main.inventory", tab=_tab_arg()))
 
 
 @bp.get("/stock")
@@ -329,6 +376,26 @@ def stock():
 @bp.get("/prices")
 def prices():
     return redirect(url_for("main.inventory"))
+
+
+@bp.post("/inventory/furniture")
+def inventory_furniture():
+    furniture = store.list_furniture()
+    try:
+        items = [
+            {
+                "sku": f["sku"],
+                "count": int(request.form.get(f"count_{f['sku']}") or 0),
+                "price": float(request.form.get(f"fprice_{f['sku']}") or f["price"]),
+            }
+            for f in furniture
+        ]
+    except ValueError:
+        flash("Furniture counts must be whole numbers", "error")
+        return redirect(url_for("main.inventory", tab="furniture"))
+    store.save_furniture(items)
+    flash("Furniture updated", "ok")
+    return redirect(url_for("main.inventory", tab="furniture"))
 
 
 @bp.post("/prices/auto")

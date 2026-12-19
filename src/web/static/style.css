@@ -34,6 +34,16 @@ nav a {
 }
 nav a:hover { color: var(--text); background: #262a33; }
 nav a.active { color: var(--text); background: #2b3039; }
+.subnav { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 18px; }
+.subnav a {
+  padding: 8px 14px;
+  color: var(--dim);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.subnav a:hover { color: var(--text); }
+.subnav a.active { color: var(--text); border-bottom-color: #4b6bfb; }
 main { padding: 28px; max-width: 1280px; margin: 0 auto; }
 h1 { margin: 0 0 6px; font-size: 22px; }
 .sub { color: var(--dim); margin: 0 0 20px; }
